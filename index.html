@@ -342,6 +342,27 @@ render();
 <script type="module" src="./cloud-sync.js"></script>
 <script>
 (() => {
+  const hardRefreshKey="dsa-sprint-hard-refresh-v1";
+  const refreshUrl=new URL(window.location.href);
+  if(sessionStorage.getItem(hardRefreshKey)==="done"&&refreshUrl.searchParams.has("_dsa_refresh")){
+    refreshUrl.searchParams.delete("_dsa_refresh");
+    history.replaceState(null,"",refreshUrl.href);
+  }else if(!sessionStorage.getItem(hardRefreshKey)){
+    sessionStorage.setItem(hardRefreshKey,"done");
+    refreshUrl.searchParams.set("_dsa_refresh",Date.now());
+    const clearAppCache=async()=>{
+      if("serviceWorker" in navigator){
+        const registrations=await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(registration=>registration.unregister()));
+      }
+      if("caches" in window){
+        const cacheNames=await caches.keys();
+        await Promise.all(cacheNames.map(name=>caches.delete(name)));
+      }
+    };
+    clearAppCache().catch(()=>{}).finally(()=>window.location.replace(refreshUrl.href));
+    return;
+  }
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./sw.js", {updateViaCache: "none"}).then(registration => registration.update()).catch(err => console.warn("PWA offline setup failed", err));
