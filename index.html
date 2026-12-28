@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f8fc">
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DSA Sprint">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+<title>DSA Sprint — NeetCode 150 Roadmap</title>
+<style>
+:root{
+  --bg:#f7f8fc;--surface:#ffffff;--surface-2:#f1f3f9;--ink:#182033;--muted:#68738a;
+  --line:#e5e8f0;--accent:#5b5bd6;--accent-soft:#eeeeff;--green:#16865b;--green-soft:#e8f7f0;
+  --amber:#a96813;--amber-soft:#fff4df;--red:#c34b55;--shadow:0 8px 28px rgba(31,42,68,.055);
+  --radius:18px;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input{font:inherit}button{cursor:pointer}
+.shell{max-width:1180px;margin:auto;padding:24px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.04em;font-size:19px}
+.logo{width:38px;height:38px;border-radius:12px;background:#e9eaff;color:#4848bc;display:grid;place-items:center;font-weight:900}
+
+.install-btn{border:0;background:var(--accent);color:#fff;border-radius:11px;padding:9px 13px;font-size:12px;font-weight:800;box-shadow:0 3px 10px rgba(91,91,214,.16)}
+.install-btn[hidden]{display:none}
+
+.nav{display:flex;gap:8px;flex-wrap:wrap}.nav a{color:var(--muted);padding:8px 12px;border-radius:10px;font-size:13px;font-weight:650}.nav a:hover{background:var(--surface);text-decoration:none;color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.45fr .8fr;gap:20px;margin-bottom:20px}
+.panel,.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.hero-main{padding:34px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--accent);font-weight:800}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.06;letter-spacing:-.055em;margin:12px 0}
+.lead{max-width:620px;color:var(--muted);font-size:16px;margin:0 0 22px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{background:var(--surface-2);border:1px solid var(--line);padding:7px 11px;border-radius:999px;font-size:12px;color:#46516a;font-weight:700}
+.hero-side{padding:25px;display:flex;flex-direction:column;justify-content:space-between}
+.stat-label{font-size:12px;color:var(--muted);font-weight:700}.big-number{font-size:42px;letter-spacing:-.06em;font-weight:850;line-height:1.15;margin:7px 0}
+.progress-track{height:9px;background:#edf0f6;border-radius:99px;overflow:hidden;margin:12px 0}.progress-fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}.mini-stat{padding:12px;background:var(--surface-2);border-radius:13px}.mini-stat strong{display:block;font-size:19px}.mini-stat span{font-size:11px;color:var(--muted)}
+.section{margin:30px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}
+h2{font-size:23px;letter-spacing:-.04em;margin:0}.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.week-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.week{padding:18px}.week-num{font-size:11px;color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.08em}.week h3{font-size:15px;margin:7px 0}.week p{font-size:13px;color:var(--muted);margin:0}
+.routine{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.routine .card{padding:18px}.minutes{font-size:26px;font-weight:850;letter-spacing:-.05em;color:var(--accent)}.routine h3{font-size:14px;margin:4px 0}.routine p{font-size:12px;color:var(--muted);margin:0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.search{flex:1;min-width:210px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:white;outline:none}.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink)}
+.topic-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.topic{padding:19px}.topic-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.topic h3{font-size:16px;margin:0 0 4px}.topic .meta{font-size:12px;color:var(--muted)}
+.count{font-size:12px;font-weight:800;background:var(--accent-soft);color:var(--accent);padding:5px 9px;border-radius:99px;white-space:nowrap}
+.topic-desc{font-size:13px;color:var(--muted);margin:13px 0}.concepts{background:#f8f9fd;border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin:12px 0}.concepts strong{font-size:12px;color:var(--ink)}.concepts ul{margin:7px 0 0;padding-left:18px;color:#59647b;font-size:12px}.concepts li{margin:3px 0}.resource-label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:13px 0 0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tag{font-size:11px;padding:4px 8px;border-radius:7px;background:var(--surface-2);color:#59647b}
+.resources{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.resource{font-size:12px;font-weight:750;padding:7px 10px;border:1px solid #dedfff;border-radius:9px;background:#fafaff}
+
+.problem-details{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.problem-details summary{cursor:pointer;list-style:none;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--ink)}
+.problem-details summary::-webkit-details-marker{display:none}
+.problem-details summary:after{content:"⌄";color:var(--muted);font-size:16px}
+.problem-details[open] summary:after{content:"⌃"}
+.problem-list{border-top:1px solid var(--line);padding:4px 12px 8px}
+.problem-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0f1f5;font-size:12px}
+.problem-row:last-child{border-bottom:0}
+.problem-row input{appearance:none;width:17px;height:17px;border:1.6px solid #b8bfd0;border-radius:50%;background:#fff;cursor:pointer;display:grid;place-items:center;margin:0}.problem-row input:checked{border-color:var(--green);background:var(--green)}.problem-row input:checked:after{content:"✓";font-size:11px;line-height:1;color:#fff;font-weight:900}
+.problem-row a{color:var(--ink);font-weight:650}
+.problem-row a:hover{color:var(--accent)}
+.problem-row.done a{text-decoration:line-through;color:#8791a3}
+.difficulty{font-size:10px;color:var(--muted);background:var(--surface-2);padding:3px 6px;border-radius:6px;white-space:nowrap}
+.problem-hint{font-size:11px;color:var(--muted);padding:8px 0 2px}
+
+.topic-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+.topic-progress{font-size:12px;color:var(--muted)}.stepper{display:flex;align-items:center;gap:7px}.stepper button,.small-btn{border:1px solid var(--line);background:white;border-radius:8px;padding:5px 10px;color:var(--ink);font-weight:800}.stepper button:hover,.small-btn:hover{background:var(--surface-2)}
+.prereq{font-size:12px;color:#58647a;margin-top:7px}.prereq b{color:var(--ink)}
+.foundation{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.foundation ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px}.foundation li{margin:4px 0}
+.resources-table{width:100%;border-collapse:collapse;font-size:13px}.resources-table th,.resources-table td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}.resources-table th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.note{background:#fff9eb;border:1px solid #f3e5c6;color:#72521e;padding:14px 16px;border-radius:13px;font-size:13px}
+.footer{padding:26px 0 42px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.week-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.shell{padding:15px}.nav{display:none}.hero-main{padding:24px}.topic-list,.week-grid,.routine,.foundation{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.resources-table{font-size:12px}.resources-table th,.resources-table td{padding:8px}}
+
+.cloud-panel{padding:22px}.cloud-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.cloud-heading h2{margin:5px 0 2px}
+.cloud-state{font-size:11px;font-weight:800;color:#68738a;background:#f1f3f9;padding:6px 10px;border-radius:99px;white-space:nowrap}
+.cloud-state.connected{color:#16865b;background:#e8f7f0}.cloud-state.syncing{color:#a96813;background:#fff4df}
+.cloud-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.cloud-actions button{border-radius:10px;padding:9px 13px;font-size:12px;font-weight:800}
+.cloud-primary{border:0;background:var(--accent);color:#fff}.cloud-secondary{border:1px solid var(--line);background:#fff;color:var(--ink)}
+.cloud-actions button:disabled{opacity:.45;cursor:not-allowed}.cloud-message{font-size:12px;color:var(--muted);margin:12px 0 0}
+.cloud-footnote{font-size:11px;line-height:1.5;color:var(--muted);border-top:1px solid var(--line);margin-top:13px;padding-top:11px}
+@media(max-width:620px){.cloud-heading{flex-direction:column}.cloud-actions button{flex:1}}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="brand"><div class="logo">DS</div><span>DSA Sprint</span></div>
+  <nav class="nav"><a href="#roadmap">Roadmap</a><a href="#topics">Topics & resources</a><a href="#routine">Daily routine</a><a href="#foundations">Foundations</a></nav><button class="install-btn" id="installBtn" hidden>Install app</button>
+</header>
+
+<section class="section" id="cloudSync">
+  <div class="panel cloud-panel">
+    <div class="cloud-heading"><div><div class="eyebrow">Your data stays yours</div><h2>Google Drive sync</h2><p class="sub">Keep your DSA progress in your own Google account. No shared DSA Sprint database.</p></div><span class="cloud-state" id="cloudState" aria-live="polite">Local only</span></div>
+    <div class="cloud-actions"><button class="cloud-primary" id="connectGoogleBtn" type="button">Connect Google Drive</button><button class="cloud-secondary" id="syncNowBtn" type="button" disabled>Sync now</button><button class="cloud-secondary" id="disconnectGoogleBtn" type="button" disabled>Disconnect</button></div>
+    <p class="cloud-message" id="cloudMessage" aria-live="polite">Your progress is saved on this device. Connect Google Drive to back it up to your private DSA Sprint app-data folder.</p>
+    <div class="cloud-footnote">Uses Google's app-specific <code>drive.appdata</code> permission. The backup is hidden from the normal Drive file list and can only be accessed by DSA Sprint. You can disconnect at any time.</div>
+  </div>
+</section>
+
+
+<section class="hero">
+  <div class="panel hero-main">
+    <div class="eyebrow">Your interview preparation workspace</div>
+    <h1>Build the habit.<br>Master the patterns.</h1>
+    <p class="lead">A practical NeetCode 150 learning path for a Python beginner preparing for software engineering placements. Learn a concept, solve a problem, review it, and repeat.</p>
+    <div class="pills"><span class="pill">1 hour / day</span><span class="pill">Python</span><span class="pill">24-week target</span><span class="pill">Placement focused</span></div>
+  </div>
+  <div class="panel hero-side">
+    <div>
+      <div class="stat-label">YOUR OVERALL PROGRESS</div>
+      <div class="big-number"><span id="solvedTotal">0</span><span style="font-size:19px;color:var(--muted);font-weight:650"> / 150</span></div>
+      <div class="progress-track"><div class="progress-fill" id="overallBar"></div></div>
+      <div class="stat-label" id="progressText">Your journey starts here.</div>
+    </div>
+    <div class="stat-grid">
+      <div class="mini-stat"><strong>24</strong><span>Weeks planned</span></div>
+      <div class="mini-stat"><strong>6 hrs</strong><span>Weekly study time</span></div>
+      <div class="mini-stat"><strong>35 min</strong><span>Problem-solving block</span></div>
+      <div class="mini-stat"><strong>150</strong><span>NeetCode questions</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="roadmap">
+  <div class="section-head"><div><h2>Roadmap at a glance</h2><p class="sub">A realistic sequence with room for review and catch-up.</p></div></div>
+  <div class="week-grid">
+    <article class="card week"><div class="week-num">Weeks 1–3</div><h3>Foundations + Arrays & Hashing</h3><p>Python DSA basics, Big-O, lists, sets, dictionaries and frequency patterns.</p></article>
+    <article class="card week"><div class="week-num">Weeks 4–5</div><h3>Two Pointers + Sliding Window</h3><p>Pointer movement, fixed and variable windows, substring and subarray patterns.</p></article>
+    <article class="card week"><div class="week-num">Weeks 6–7</div><h3>Stack + Binary Search</h3><p>LIFO, monotonic stacks, sorted search spaces and boundary handling.</p></article>
+    <article class="card week"><div class="week-num">Weeks 8–10</div><h3>Linked Lists + Trees</h3><p>Nodes, references, recursion, DFS, BFS and binary search trees.</p></article>
+    <article class="card week"><div class="week-num">Week 11</div><h3>Tries + Heaps</h3><p>Prefix trees, priority queues, top-K and heap operations.</p></article>
+    <article class="card week"><div class="week-num">Weeks 12–15</div><h3>Backtracking + Graphs</h3><p>Decision trees, graph traversal, topological sort, Union Find and shortest paths.</p></article>
+    <article class="card week"><div class="week-num">Weeks 16–19</div><h3>Dynamic Programming</h3><p>Memoization, tabulation, state design, 1-D and 2-D DP.</p></article>
+    <article class="card week"><div class="week-num">Weeks 20–21</div><h3>Greedy + Intervals + Math</h3><p>Greedy choices, interval merging, geometry, number theory and bit operations.</p></article>
+    <article class="card week"><div class="week-num">Weeks 22–24</div><h3>Revision + Mock Interviews</h3><p>Re-solve weak problems, mixed practice, timed sessions and explaining solutions aloud.</p></article>
+  </div>
+</section>
+
+<section class="section" id="routine">
+  <div class="section-head"><div><h2>Your one-hour routine</h2><p class="sub">Keep the structure consistent; change the topic, not the habit.</p></div></div>
+  <div class="routine">
+    <article class="card"><div class="minutes">15 min</div><h3>Learn the concept</h3><p>Read or watch one focused explanation. Write down when the pattern is useful.</p></article>
+    <article class="card"><div class="minutes">35 min</div><h3>Solve one problem</h3><p>Try independently, test examples, then use a hint if needed. Implement from scratch.</p></article>
+    <article class="card"><div class="minutes">10 min</div><h3>Review and log</h3><p>Record the pattern, complexity, mistake and next revision date.</p></article>
+  </div>
+  <p class="sub" style="margin-top:12px">Weekly rhythm: Monday–Friday learn and solve; Saturday revise and catch up; Sunday rest or light recall. One problem per day is the default target.</p>
+</section>
+
+<section class="section" id="topics">
+  <div class="section-head"><div><h2>Topics & learning resources</h2><p class="sub">Each topic now lists the exact concepts to study first, followed by direct tutorials, videos and official documentation. Use NeetCode after learning the concept.</p></div></div>
+  <div class="toolbar">
+    <input class="search" id="search" type="search" placeholder="Search topics, patterns or prerequisites…">
+    <select id="statusFilter"><option value="all">All progress</option><option value="not">Not started</option><option value="some">In progress</option><option value="done">Completed</option></select>
+    <select id="sort"><option value="roadmap">Roadmap order</option><option value="remaining">Most remaining</option><option value="alpha">A–Z</option></select>
+  </div>
+  <div class="topic-list" id="topicList"></div>
+</section>
+
+<section class="section" id="foundations">
+  <div class="section-head"><div><h2>Before you start</h2><p class="sub">You know basic Python; use this first week to get comfortable with the tools DSA requires.</p></div></div>
+  <div class="panel foundation">
+    <div><h3 style="margin:0;font-size:15px">Python checklist</h3><ul><li>Lists, strings, slicing and indexing</li><li>Tuples, sets and dictionaries</li><li>Loops, functions and comprehensions</li><li>Sorting with <code>sorted()</code> and <code>.sort()</code></li><li>Classes, objects and references</li><li>Recursion and call stack basics</li><li><code>collections.deque</code>, <code>Counter</code>, <code>defaultdict</code>, <code>heapq</code></li></ul></div>
+    <div><h3 style="margin:0;font-size:15px">Complexity checklist</h3><ul><li>Understand O(1), O(log n), O(n)</li><li>Recognize O(n log n) and O(n²)</li><li>Estimate auxiliary space</li><li>Compare brute force and optimized solutions</li><li>Know average-case hash map lookup</li><li>Explain why your approach fits the constraints</li></ul></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>How to use your resources</h2><p class="sub">Keep the learning stack small so you spend more time coding.</p></div></div>
+  <div class="panel" style="padding:8px 18px">
+    <table class="resources-table">
+      <thead><tr><th>Resource</th><th>Use it for</th><th>How often</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://neetcode.io/practice/practice/neetcode150" target="_blank" rel="noopener">NeetCode 150</a></td><td>Your exact problem checklist and video solutions</td><td>Daily</td></tr>
+        <tr><td><a href="https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2" target="_blank" rel="noopener">Striver A2Z DSA</a></td><td>Structured topic-by-topic concept explanations</td><td>As needed</td></tr>
+        <tr><td><a href="https://www.youtube.com/watch?v=Z_c4byLrNBU" target="_blank" rel="noopener">freeCodeCamp DSA Patterns course</a></td><td>Beginner-friendly explanations of arrays, hash maps, two pointers, sliding window, binary search, BFS/DFS, backtracking and heaps</td><td>For covered topics</td></tr>
+        <tr><td><a href="https://visualgo.net/en" target="_blank" rel="noopener">VisuAlgo</a></td><td>Visualizing trees, heaps, graphs and sorting</td><td>As needed</td></tr>
+        <tr><td><a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noopener">Python docs</a></td><td>Language features and built-in data structures</td><td>As needed</td></tr>
+        <tr><td><a href="https://cp-algorithms.com/" target="_blank" rel="noopener">CP-Algorithms</a></td><td>Deeper explanations for advanced graph and algorithm topics</td><td>Later phases</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="note"><strong>Stuck rule:</strong> Spend about 20 minutes trying independently, then take a hint. Study the solution if needed, close it, and re-implement from memory. Mark a problem complete only when you can explain the approach—not just when it passes once.</div>
+<footer class="footer">DSA Sprint · Personal study planner · Progress saves locally and can sync to your Google Drive.</footer>
+</div>
+<script>
+const topics = [{"name": "Arrays & Hashing", "count": 9, "prereq": "Python lists, strings, dictionaries, sets, loops and Big-O.", "learn": "Array indexing and traversal; mutable vs immutable sequences; hash functions and collisions (high level); set membership; dictionary key/value lookup; frequency counting with Counter; grouping with defaultdict; prefix/suffix arrays.", "concepts": ["Arrays & strings", "Hash maps and sets", "Frequency counting", "Prefix / suffix products"], "tags": ["Arrays & strings", "Hash maps and sets", "Frequency counting", "Prefix / suffix products"], "links": [["Arrays + hashmap video (freeCodeCamp)", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=0s"], ["Python data structures", "https://docs.python.org/3/tutorial/datastructures.html"], ["Python collections (Counter/defaultdict)", "https://docs.python.org/3/library/collections.html"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}, {"name": "Two Pointers", "count": 5, "prereq": "Arrays, indexing, sorting and loop invariants.", "learn": "Opposite-direction pointers; same-direction/read-write pointers; fast/slow pointers; sorted-array pair search; removing duplicates in-place; pointer movement invariants.", "concepts": ["Left/right pointers", "Read/write pointers", "Fast/slow pointers", "Sorted two-sum pattern"], "tags": ["Left/right pointers", "Read/write pointers", "Fast/slow pointers", "Sorted two-sum pattern"], "links": [["Two pointers video lesson", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=1132s"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}, {"name": "Sliding Window", "count": 6, "prereq": "Arrays, strings, two pointers and hash maps.", "learn": "Contiguous subarrays/substrings; fixed-size windows; variable-size windows; expand/shrink conditions; maintaining counts in a window; recognizing when a window is valid.", "concepts": ["Fixed-size window", "Variable-size window", "Window frequency map", "Longest/shortest valid substring"], "tags": ["Fixed-size window", "Variable-size window", "Window frequency map", "Longest/shortest valid substring"], "links": [["Sliding window video lesson", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=1608s"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}, {"name": "Stack", "count": 7, "prereq": "Lists, strings, loops and basic data structure operations.", "learn": "LIFO principle; push/pop/peek; using Python lists as stacks; matching brackets; expression parsing intuition; monotonic increasing/decreasing stacks; next greater/smaller element.", "concepts": ["LIFO and stack operations", "Parentheses matching", "Monotonic stack", "Next greater element"], "tags": ["LIFO and stack operations", "Parentheses matching", "Monotonic stack", "Next greater element"], "links": [["Python stack/list tutorial", "https://docs.python.org/3/tutorial/datastructures.html"], ["VisuAlgo visualizations", "https://visualgo.net/en"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}, {"name": "Binary Search", "count": 7, "prereq": "Arrays, sorting, conditions and loop boundaries.", "learn": "Binary search on sorted arrays; inclusive/exclusive boundaries; lower bound and upper bound; rotated sorted arrays; search on answer / monotonic predicate; off-by-one errors.", "concepts": ["Sorted array search", "Low/high/mid boundaries", "Lower and upper bound", "Binary search on answer"], "tags": ["Sorted array search", "Low/high/mid boundaries", "Lower and upper bound", "Binary search on answer"], "links": [["Binary search video lesson", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=2259s"], ["VisuAlgo", "https://visualgo.net/en"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"]]}, {"name": "Linked List", "count": 11, "prereq": "Classes/objects, references, loops and pointer-style reasoning.", "learn": "Node and next reference; singly vs doubly linked lists; traversal; insertion/deletion; dummy/sentinel nodes; reversing links; fast/slow pointers; cycle detection.", "concepts": ["Node structure and references", "Traversal / insertion / deletion", "Dummy nodes", "Reversal and cycle detection"], "tags": ["Node structure and references", "Traversal / insertion / deletion", "Dummy nodes", "Reversal and cycle detection"], "links": [["Linked list visualizer", "https://visualgo.net/en/list"], ["Programiz linked list tutorial", "https://www.programiz.com/dsa/linked-list"], ["freeCodeCamp DSA full course", "https://www.youtube.com/watch?v=8hly31xKli0"]]}, {"name": "Trees", "count": 15, "prereq": "Recursion, stacks/queues, classes and linked-list-style nodes.", "learn": "Tree vocabulary; binary tree vs BST; recursive DFS; preorder/inorder/postorder; BFS level order with deque; height/depth; balanced trees; BST search/insert; path and subtree patterns.", "concepts": ["Tree terminology and node structure", "DFS traversals", "BFS / level order", "BST properties", "Tree height and recursion"], "tags": ["Tree terminology and node structure", "DFS traversals", "BFS / level order", "BST properties", "Tree height and recursion"], "links": [["VisuAlgo tree visualizations", "https://visualgo.net/en"], ["freeCodeCamp DSA full course", "https://www.youtube.com/watch?v=8hly31xKli0"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"]]}, {"name": "Tries", "count": 3, "prereq": "Trees, dictionaries, strings and references.", "learn": "Prefix-tree structure; children map; end-of-word marker; insert/search/startsWith; shared-prefix storage; word search with DFS where relevant.", "concepts": ["Trie node and children map", "Insert / search / prefix search", "End-of-word marker"], "tags": ["Trie node and children map", "Insert / search / prefix search", "End-of-word marker"], "links": [["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"], ["CP-Algorithms", "https://cp-algorithms.com/"], ["VisuAlgo", "https://visualgo.net/en"]]}, {"name": "Heap / Priority Queue", "count": 7, "prereq": "Arrays, trees, sorting and basic complexity.", "learn": "Complete binary tree idea; min-heap vs max-heap; parent/child index relationships; push/pop/heapify; top-K; k-way merge; Python heapq and negative values for max-heap behavior.", "concepts": ["Min-heap / max-heap", "Heap push, pop and heapify", "Top-K pattern", "Python heapq"], "tags": ["Min-heap / max-heap", "Heap push, pop and heapify", "Top-K pattern", "Python heapq"], "links": [["Python heapq documentation", "https://docs.python.org/3/library/heapq.html"], ["VisuAlgo heap visualization", "https://visualgo.net/en"], ["freeCodeCamp pattern course (heap section)", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=4227s"]]}, {"name": "Backtracking", "count": 9, "prereq": "Recursion, call stack, lists/sets and tree-style exploration.", "learn": "Decision tree; choose–explore–undo; base cases; state restoration; subsets/permutations/combinations; pruning; avoiding duplicate choices.", "concepts": ["Recursion tree", "Choose / explore / undo", "Base case and state", "Pruning and duplicate handling"], "tags": ["Recursion tree", "Choose / explore / undo", "Base case and state", "Pruning and duplicate handling"], "links": [["Backtracking video lesson", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=3901s"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["Python recursion tutorial", "https://docs.python.org/3/tutorial/controlflow.html"]]}, {"name": "Graphs", "count": 13, "prereq": "Trees, queues, stacks, recursion, sets and adjacency lists.", "learn": "Vertices and edges; directed/undirected and weighted graphs; adjacency list/matrix; BFS with deque; DFS recursion/stack; visited sets; connected components; cycle detection; topological sorting.", "concepts": ["Graph vocabulary and representation", "Adjacency list", "BFS and DFS", "Visited set", "Topological sort"], "tags": ["Graph vocabulary and representation", "Adjacency list", "BFS and DFS", "Visited set", "Topological sort"], "links": [["BFS/DFS video lessons", "https://www.youtube.com/watch?v=Z_c4byLrNBU&t=2911s"], ["VisuAlgo graph visualizations", "https://visualgo.net/en"], ["CP-Algorithms graph topics", "https://cp-algorithms.com/"]]}, {"name": "Advanced Graphs", "count": 6, "prereq": "Graph traversal, heaps, BFS/DFS and basic sorting.", "learn": "Disjoint Set Union; find/union; path compression and union by rank/size; Dijkstra with a min-heap; edge relaxation; Prim/Kruskal and minimum spanning tree intuition.", "concepts": ["Union Find / DSU", "Path compression", "Dijkstra and relaxation", "Minimum spanning tree"], "tags": ["Union Find / DSU", "Path compression", "Dijkstra and relaxation", "Minimum spanning tree"], "links": [["CP-Algorithms", "https://cp-algorithms.com/"], ["VisuAlgo graph visualizations", "https://visualgo.net/en"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"]]}, {"name": "1-D Dynamic Programming", "count": 12, "prereq": "Arrays, recursion, memoization and recurrence thinking.", "learn": "Overlapping subproblems; optimal substructure; define a state; recurrence relation; base cases; top-down memoization; bottom-up tabulation; space optimization.", "concepts": ["Recursion to memoization", "State and transition", "Base cases", "Tabulation", "Space optimization"], "tags": ["Recursion to memoization", "State and transition", "Base cases", "Tabulation", "Space optimization"], "links": [["CP-Algorithms DP introduction", "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["NeetCode explanations", "https://neetcode.io/practice"]]}, {"name": "2-D Dynamic Programming", "count": 11, "prereq": "1-D DP, 2-D arrays, recursion and state transitions.", "learn": "Grid DP; row/column states; two-sequence DP; LCS intuition; transitions from neighboring states; initialization; iteration order; reducing memory when safe.", "concepts": ["2D state definition", "Grid paths", "Two-string DP", "LCS / edit-distance intuition", "Iteration order"], "tags": ["2D state definition", "Grid paths", "Two-string DP", "LCS / edit-distance intuition", "Iteration order"], "links": [["CP-Algorithms DP introduction", "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["NeetCode explanations", "https://neetcode.io/practice"]]}, {"name": "Greedy", "count": 8, "prereq": "Sorting, arrays, intervals and proof-by-examples reasoning.", "learn": "Greedy choice; sorting by start/end/value; local vs global optimum; exchange argument intuition; when greedy works and why it can fail.", "concepts": ["Greedy choice property", "Sorting-based decisions", "Exchange argument intuition", "Counterexamples"], "tags": ["Greedy choice property", "Sorting-based decisions", "Exchange argument intuition", "Counterexamples"], "links": [["CP-Algorithms", "https://cp-algorithms.com/"], ["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}, {"name": "Intervals", "count": 6, "prereq": "Arrays, sorting, comparison functions and greedy basics.", "learn": "Represent intervals as [start,end]; sort by start or end; overlap conditions; merge intervals; insert interval; meeting-room and scheduling patterns.", "concepts": ["Interval representation", "Sorting intervals", "Overlap detection", "Merge / insert / scheduling"], "tags": ["Interval representation", "Sorting intervals", "Overlap detection", "Merge / insert / scheduling"], "links": [["Striver A2Z DSA", "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"], ["NeetCode explanations", "https://neetcode.io/practice"]]}, {"name": "Math & Geometry", "count": 8, "prereq": "Arithmetic, modulo, loops, coordinate systems and arrays.", "learn": "Modulo arithmetic; divisibility; GCD/LCM; prime basics; coordinate geometry; matrix rotation and traversal; determinant/cross-product intuition only where needed.", "concepts": ["Modulo and divisibility", "GCD / Euclidean algorithm", "Coordinate geometry", "Matrix traversal and rotation"], "tags": ["Modulo and divisibility", "GCD / Euclidean algorithm", "Coordinate geometry", "Matrix traversal and rotation"], "links": [["Python math module", "https://docs.python.org/3/library/math.html"], ["CP-Algorithms math", "https://cp-algorithms.com/"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}, {"name": "Bit Manipulation", "count": 7, "prereq": "Binary numbers, integer arithmetic and boolean operators.", "learn": "Binary representation; AND/OR/XOR/NOT; left/right shifts; test/set/clear/toggle a bit; XOR cancellation; count set bits; bit masks.", "concepts": ["Binary number representation", "AND / OR / XOR", "Bit shifts", "Set / clear / toggle", "Count set bits"], "tags": ["Binary number representation", "AND / OR / XOR", "Bit shifts", "Set / clear / toggle", "Count set bits"], "links": [["Python bitwise operators", "https://docs.python.org/3/reference/expressions.html#binary-bitwise-operations"], ["CP-Algorithms bit manipulation", "https://cp-algorithms.com/"], ["GFG DSA topic guide", "https://www.geeksforgeeks.org/blogs/the-ultimate-beginners-guide-for-dsa/"]]}];
+
+const problemSets = {"Arrays & Hashing": [{"name": "Contains Duplicate", "url": "https://neetcode.io/problems/duplicate-integer?list=neetcode150"}, {"name": "Valid Anagram", "url": "https://neetcode.io/problems/is-anagram?list=neetcode150"}, {"name": "Two Sum", "url": "https://neetcode.io/problems/two-integer-sum?list=neetcode150"}, {"name": "Group Anagrams", "url": "https://neetcode.io/problems/anagram-groups?list=neetcode150"}, {"name": "Top K Frequent Elements", "url": "https://neetcode.io/problems/top-k-elements-in-list?list=neetcode150"}, {"name": "Encode and Decode Strings", "url": "https://neetcode.io/problems/string-encode-and-decode?list=neetcode150"}, {"name": "Product of Array Except Self", "url": "https://neetcode.io/problems/products-of-array-discluding-self?list=neetcode150"}, {"name": "Valid Sudoku", "url": "https://neetcode.io/problems/valid-sudoku?list=neetcode150"}, {"name": "Longest Consecutive Sequence", "url": "https://neetcode.io/problems/longest-consecutive-sequence?list=neetcode150"}], "Two Pointers": [{"name": "Valid Palindrome", "url": "https://neetcode.io/problems/is-palindrome?list=neetcode150"}, {"name": "Two Sum II - Input Array Is Sorted", "url": "https://neetcode.io/problems/two-integer-sum-ii?list=neetcode150"}, {"name": "3Sum", "url": "https://neetcode.io/problems/three-integer-sum?list=neetcode150"}, {"name": "Container With Most Water", "url": "https://neetcode.io/problems/max-water-container?list=neetcode150"}, {"name": "Trapping Rain Water", "url": "https://neetcode.io/problems/trapping-rain-water?list=neetcode150"}], "Sliding Window": [{"name": "Best Time to Buy and Sell Stock", "url": "https://neetcode.io/problems/buy-and-sell-crypto?list=neetcode150"}, {"name": "Longest Substring Without Repeating Characters", "url": "https://neetcode.io/problems/longest-substring-without-duplicates?list=neetcode150"}, {"name": "Longest Repeating Character Replacement", "url": "https://neetcode.io/problems/longest-repeating-substring-with-replacement?list=neetcode150"}, {"name": "Permutation in String", "url": "https://neetcode.io/problems/permutation-string?list=neetcode150"}, {"name": "Minimum Window Substring", "url": "https://neetcode.io/problems/minimum-window-with-characters?list=neetcode150"}, {"name": "Sliding Window Maximum", "url": "https://neetcode.io/problems/sliding-window-maximum?list=neetcode150"}], "Stack": [{"name": "Valid Parentheses", "url": "https://neetcode.io/problems/validate-parentheses?list=neetcode150"}, {"name": "Min Stack", "url": "https://neetcode.io/problems/minimum-stack?list=neetcode150"}, {"name": "Evaluate Reverse Polish Notation", "url": "https://neetcode.io/problems/evaluate-reverse-polish-notation?list=neetcode150"}, {"name": "Daily Temperatures", "url": "https://neetcode.io/problems/daily-temperatures?list=neetcode150"}, {"name": "Car Fleet", "url": "https://neetcode.io/problems/car-fleet?list=neetcode150"}, {"name": "Largest Rectangle in Histogram", "url": "https://neetcode.io/problems/largest-rectangle-in-histogram?list=neetcode150"}], "Binary Search": [{"name": "Binary Search", "url": "https://neetcode.io/problems/binary-search?list=neetcode150"}, {"name": "Search a 2D Matrix", "url": "https://neetcode.io/problems/search-a-2d-matrix?list=neetcode150"}, {"name": "Koko Eating Bananas", "url": "https://neetcode.io/problems/koko-eating-bananas?list=neetcode150"}, {"name": "Find Minimum in Rotated Sorted Array", "url": "https://neetcode.io/problems/find-minimum-in-rotated-sorted-array?list=neetcode150"}, {"name": "Search in Rotated Sorted Array", "url": "https://neetcode.io/problems/find-target-in-rotated-sorted-array?list=neetcode150"}, {"name": "Time Based Key-Value Store", "url": "https://neetcode.io/problems/time-based-key-value-store?list=neetcode150"}, {"name": "Median of Two Sorted Arrays", "url": "https://neetcode.io/problems/median-of-two-sorted-arrays?list=neetcode150"}], "Linked List": [{"name": "Reverse Linked List", "url": "https://neetcode.io/problems/reverse-a-linked-list?list=neetcode150"}, {"name": "Merge Two Sorted Lists", "url": "https://neetcode.io/problems/merge-two-sorted-linked-lists?list=neetcode150"}, {"name": "Linked List Cycle", "url": "https://neetcode.io/problems/linked-list-cycle-detection?list=neetcode150"}, {"name": "Reorder List", "url": "https://neetcode.io/problems/reorder-linked-list?list=neetcode150"}, {"name": "Remove Nth Node From End of List", "url": "https://neetcode.io/problems/remove-node-from-end-of-linked-list?list=neetcode150"}, {"name": "Copy List With Random Pointer", "url": "https://neetcode.io/problems/copy-linked-list-with-random-pointer?list=neetcode150"}, {"name": "Add Two Numbers", "url": "https://neetcode.io/problems/add-two-numbers?list=neetcode150"}, {"name": "Find the Duplicate Number", "url": "https://neetcode.io/problems/find-duplicate-integer?list=neetcode150"}, {"name": "LRU Cache", "url": "https://neetcode.io/problems/lru-cache?list=neetcode150"}, {"name": "Merge K Sorted Lists", "url": "https://neetcode.io/problems/merge-k-sorted-linked-lists?list=neetcode150"}, {"name": "Reverse Nodes in K-Group", "url": "https://neetcode.io/problems/reverse-nodes-in-k-group?list=neetcode150"}], "Trees": [{"name": "Invert Binary Tree", "url": "https://neetcode.io/problems/invert-a-binary-tree?list=neetcode150"}, {"name": "Maximum Depth of Binary Tree", "url": "https://neetcode.io/problems/depth-of-binary-tree?list=neetcode150"}, {"name": "Diameter of Binary Tree", "url": "https://neetcode.io/problems/binary-tree-diameter?list=neetcode150"}, {"name": "Balanced Binary Tree", "url": "https://neetcode.io/problems/balanced-binary-tree?list=neetcode150"}, {"name": "Same Tree", "url": "https://neetcode.io/problems/same-binary-tree?list=neetcode150"}, {"name": "Subtree of Another Tree", "url": "https://neetcode.io/problems/subtree-of-a-binary-tree?list=neetcode150"}, {"name": "Lowest Common Ancestor of a Binary Search Tree", "url": "https://neetcode.io/problems/lowest-common-ancestor-in-binary-search-tree?list=neetcode150"}, {"name": "Binary Tree Level Order Traversal", "url": "https://neetcode.io/problems/level-order-traversal-of-binary-tree?list=neetcode150"}, {"name": "Binary Tree Right Side View", "url": "https://neetcode.io/problems/binary-tree-right-side-view?list=neetcode150"}, {"name": "Count Good Nodes in Binary Tree", "url": "https://neetcode.io/problems/count-good-nodes-in-binary-tree?list=neetcode150"}, {"name": "Validate Binary Search Tree", "url": "https://neetcode.io/problems/validate-binary-search-tree?list=neetcode150"}, {"name": "Kth Smallest Element in a BST", "url": "https://neetcode.io/problems/kth-smallest-integer-in-bst?list=neetcode150"}, {"name": "Construct Binary Tree from Preorder and Inorder Traversal", "url": "https://neetcode.io/problems/construct-binary-tree-from-preorder-and-inorder-traversal?list=neetcode150"}, {"name": "Binary Tree Maximum Path Sum", "url": "https://neetcode.io/problems/binary-tree-maximum-path-sum?list=neetcode150"}, {"name": "Serialize and Deserialize Binary Tree", "url": "https://neetcode.io/problems/serialize-and-deserialize-binary-tree?list=neetcode150"}], "Tries": [{"name": "Implement Trie (Prefix Tree)", "url": "https://neetcode.io/problems/implement-prefix-tree?list=neetcode150"}, {"name": "Design Add and Search Words Data Structure", "url": "https://neetcode.io/problems/design-word-search-data-structure?list=neetcode150"}, {"name": "Word Search II", "url": "https://neetcode.io/problems/search-for-word-ii?list=neetcode150"}], "Heap / Priority Queue": [{"name": "Kth Largest Element in a Stream", "url": "https://neetcode.io/problems/kth-largest-element-in-a-stream?list=neetcode150"}, {"name": "Last Stone Weight", "url": "https://neetcode.io/problems/last-stone-weight?list=neetcode150"}, {"name": "K Closest Points to Origin", "url": "https://neetcode.io/problems/k-closest-points-to-origin?list=neetcode150"}, {"name": "Kth Largest Element in an Array", "url": "https://neetcode.io/problems/kth-largest-element-in-an-array?list=neetcode150"}, {"name": "Task Scheduler", "url": "https://neetcode.io/problems/task-scheduler?list=neetcode150"}, {"name": "Design Twitter", "url": "https://neetcode.io/problems/design-twitter?list=neetcode150"}, {"name": "Find Median from Data Stream", "url": "https://neetcode.io/problems/find-median-from-data-stream?list=neetcode150"}], "Backtracking": [{"name": "Subsets", "url": "https://neetcode.io/problems/subsets?list=neetcode150"}, {"name": "Combination Sum", "url": "https://neetcode.io/problems/combination-sum?list=neetcode150"}, {"name": "Combination Sum II", "url": "https://neetcode.io/problems/combination-sum-ii?list=neetcode150"}, {"name": "Permutations", "url": "https://neetcode.io/problems/permutations?list=neetcode150"}, {"name": "Subsets II", "url": "https://neetcode.io/problems/subsets-ii?list=neetcode150"}, {"name": "Generate Parentheses", "url": "https://neetcode.io/problems/generate-parentheses?list=neetcode150"}, {"name": "Word Search", "url": "https://neetcode.io/problems/word-search?list=neetcode150"}, {"name": "Palindrome Partitioning", "url": "https://neetcode.io/problems/palindrome-partitioning?list=neetcode150"}, {"name": "Letter Combinations of a Phone Number", "url": "https://neetcode.io/problems/letter-combinations-of-a-phone-number?list=neetcode150"}, {"name": "N-Queens", "url": "https://neetcode.io/problems/n-queens?list=neetcode150"}], "Graphs": [{"name": "Number of Islands", "url": "https://neetcode.io/problems/count-number-of-islands?list=neetcode150"}, {"name": "Max Area of Island", "url": "https://neetcode.io/problems/max-area-of-island?list=neetcode150"}, {"name": "Clone Graph", "url": "https://neetcode.io/problems/clone-graph?list=neetcode150"}, {"name": "Walls and Gates", "url": "https://neetcode.io/problems/islands-and-treasure?list=neetcode150"}, {"name": "Rotting Oranges", "url": "https://neetcode.io/problems/rotting-fruit?list=neetcode150"}, {"name": "Pacific Atlantic Water Flow", "url": "https://neetcode.io/problems/pacific-atlantic-water-flow?list=neetcode150"}, {"name": "Surrounded Regions", "url": "https://neetcode.io/problems/surrounded-regions?list=neetcode150"}, {"name": "Course Schedule", "url": "https://neetcode.io/problems/course-schedule?list=neetcode150"}, {"name": "Course Schedule II", "url": "https://neetcode.io/problems/course-schedule-ii?list=neetcode150"}, {"name": "Graph Valid Tree", "url": "https://neetcode.io/problems/graph-valid-tree?list=neetcode150"}, {"name": "Number of Connected Components in an Undirected Graph", "url": "https://neetcode.io/problems/count-connected-components?list=neetcode150"}, {"name": "Redundant Connection", "url": "https://neetcode.io/problems/redundant-connection?list=neetcode150"}, {"name": "Word Ladder", "url": "https://neetcode.io/problems/word-ladder?list=neetcode150"}], "Advanced Graphs": [{"name": "Network Delay Time", "url": "https://neetcode.io/problems/network-delay-time?list=neetcode150"}, {"name": "Reconstruct Itinerary", "url": "https://neetcode.io/problems/reconstruct-flight-path?list=neetcode150"}, {"name": "Min Cost to Connect All Points", "url": "https://neetcode.io/problems/min-cost-to-connect-points?list=neetcode150"}, {"name": "Swim in Rising Water", "url": "https://neetcode.io/problems/swim-in-rising-water?list=neetcode150"}, {"name": "Alien Dictionary", "url": "https://neetcode.io/problems/foreign-dictionary?list=neetcode150"}, {"name": "Cheapest Flights Within K Stops", "url": "https://neetcode.io/problems/cheapest-flight-path?list=neetcode150"}], "1-D Dynamic Programming": [{"name": "Climbing Stairs", "url": "https://neetcode.io/problems/climbing-stairs?list=neetcode150"}, {"name": "Min Cost Climbing Stairs", "url": "https://neetcode.io/problems/min-cost-climbing-stairs?list=neetcode150"}, {"name": "House Robber", "url": "https://neetcode.io/problems/house-robber?list=neetcode150"}, {"name": "House Robber II", "url": "https://neetcode.io/problems/house-robber-ii?list=neetcode150"}, {"name": "Longest Palindromic Substring", "url": "https://neetcode.io/problems/longest-palindromic-substring?list=neetcode150"}, {"name": "Palindromic Substrings", "url": "https://neetcode.io/problems/palindromic-substrings?list=neetcode150"}, {"name": "Decode Ways", "url": "https://neetcode.io/problems/decode-ways?list=neetcode150"}, {"name": "Coin Change", "url": "https://neetcode.io/problems/coin-change?list=neetcode150"}, {"name": "Maximum Product Subarray", "url": "https://neetcode.io/problems/maximum-product-subarray?list=neetcode150"}, {"name": "Word Break", "url": "https://neetcode.io/problems/word-break?list=neetcode150"}, {"name": "Longest Increasing Subsequence", "url": "https://neetcode.io/problems/longest-increasing-subsequence?list=neetcode150"}, {"name": "Partition Equal Subset Sum", "url": "https://neetcode.io/problems/partition-equal-subset-sum?list=neetcode150"}], "2-D Dynamic Programming": [{"name": "Unique Paths", "url": "https://neetcode.io/problems/count-paths?list=neetcode150"}, {"name": "Longest Common Subsequence", "url": "https://neetcode.io/problems/longest-common-subsequence?list=neetcode150"}, {"name": "Best Time to Buy and Sell Stock with Cooldown", "url": "https://neetcode.io/problems/buy-and-sell-crypto-with-cooldown?list=neetcode150"}, {"name": "Coin Change II", "url": "https://neetcode.io/problems/coin-change-ii?list=neetcode150"}, {"name": "Target Sum", "url": "https://neetcode.io/problems/target-sum?list=neetcode150"}, {"name": "Interleaving String", "url": "https://neetcode.io/problems/interleaving-string?list=neetcode150"}, {"name": "Longest Increasing Path in a Matrix", "url": "https://neetcode.io/problems/longest-increasing-path-in-matrix?list=neetcode150"}, {"name": "Distinct Subsequences", "url": "https://neetcode.io/problems/count-subsequences?list=neetcode150"}, {"name": "Edit Distance", "url": "https://neetcode.io/problems/edit-distance?list=neetcode150"}, {"name": "Burst Balloons", "url": "https://neetcode.io/problems/burst-balloons?list=neetcode150"}, {"name": "Regular Expression Matching", "url": "https://neetcode.io/problems/regular-expression-matching?list=neetcode150"}], "Greedy": [{"name": "Maximum Subarray", "url": "https://neetcode.io/problems/maximum-subarray?list=neetcode150"}, {"name": "Jump Game", "url": "https://neetcode.io/problems/jump-game?list=neetcode150"}, {"name": "Jump Game II", "url": "https://neetcode.io/problems/jump-game-ii?list=neetcode150"}, {"name": "Gas Station", "url": "https://neetcode.io/problems/gas-station?list=neetcode150"}, {"name": "Hand of Straights", "url": "https://neetcode.io/problems/hand-of-straights?list=neetcode150"}, {"name": "Merge Triplets to Form Target Triplet", "url": "https://neetcode.io/problems/merge-triplets-to-form-target?list=neetcode150"}, {"name": "Partition Labels", "url": "https://neetcode.io/problems/partition-labels?list=neetcode150"}, {"name": "Valid Parenthesis String", "url": "https://neetcode.io/problems/valid-parenthesis-string?list=neetcode150"}], "Intervals": [{"name": "Insert Interval", "url": "https://neetcode.io/problems/insert-interval?list=neetcode150"}, {"name": "Merge Intervals", "url": "https://neetcode.io/problems/merge-intervals?list=neetcode150"}, {"name": "Non-overlapping Intervals", "url": "https://neetcode.io/problems/non-overlapping-intervals?list=neetcode150"}, {"name": "Meeting Rooms", "url": "https://neetcode.io/problems/meeting-schedule?list=neetcode150"}, {"name": "Meeting Rooms II", "url": "https://neetcode.io/problems/meeting-schedule-ii?list=neetcode150"}, {"name": "Minimum Interval to Include Each Query", "url": "https://neetcode.io/problems/minimum-interval-including-query?list=neetcode150"}], "Math & Geometry": [{"name": "Rotate Image", "url": "https://neetcode.io/problems/rotate-matrix?list=neetcode150"}, {"name": "Spiral Matrix", "url": "https://neetcode.io/problems/spiral-matrix?list=neetcode150"}, {"name": "Set Matrix Zeroes", "url": "https://neetcode.io/problems/set-matrix-zeroes?list=neetcode150"}, {"name": "Happy Number", "url": "https://neetcode.io/problems/non-cyclical-number?list=neetcode150"}, {"name": "Plus One", "url": "https://neetcode.io/problems/plus-one?list=neetcode150"}, {"name": "Pow(x, n)", "url": "https://neetcode.io/problems/pow-x-n?list=neetcode150"}, {"name": "Multiply Strings", "url": "https://neetcode.io/problems/multiply-strings?list=neetcode150"}, {"name": "Detect Squares", "url": "https://neetcode.io/problems/count-squares?list=neetcode150"}], "Bit Manipulation": [{"name": "Single Number", "url": "https://neetcode.io/problems/single-number?list=neetcode150"}, {"name": "Number of 1 Bits", "url": "https://neetcode.io/problems/number-of-one-bits?list=neetcode150"}, {"name": "Counting Bits", "url": "https://neetcode.io/problems/counting-bits?list=neetcode150"}, {"name": "Reverse Bits", "url": "https://neetcode.io/problems/reverse-bits?list=neetcode150"}, {"name": "Missing Number", "url": "https://neetcode.io/problems/missing-number?list=neetcode150"}, {"name": "Sum of Two Integers", "url": "https://neetcode.io/problems/sum-of-two-integers?list=neetcode150"}, {"name": "Reverse Integer", "url": "https://neetcode.io/problems/reverse-integer?list=neetcode150"}]};
+const STORAGE="dsa-sprint-problems-v2";
+let progress={};try{progress=JSON.parse(localStorage.getItem(STORAGE)||"{}")}catch(e){}
+const list=document.getElementById("topicList");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function save(changedKey){
+ localStorage.setItem(STORAGE,JSON.stringify(progress));
+ if(changedKey && window.DSASprintCloud) window.DSASprintCloud.onLocalChange(changedKey, !!progress[changedKey]);
+ render();
+}
+function render(){
+ const total=Object.values(problemSets).reduce((n,a)=>n+a.length,0);
+ const solved=Object.values(progress).filter(Boolean).length;
+ document.getElementById("solvedTotal").textContent=solved;
+ document.getElementById("overallBar").style.width=(solved/total*100)+"%";
+ document.getElementById("progressText").textContent=solved===0?"Your journey starts here.":solved===total?"All topic targets recorded. Time to revise!":`${Math.round(solved/total*100)}% of your problem target recorded. Keep going.`;
+ const q=document.getElementById("search").value.toLowerCase(),filter=document.getElementById("statusFilter").value,sort=document.getElementById("sort").value;
+ let items=topics.map((t,i)=>{const ps=problemSets[t.name]||[];const done=ps.filter((p,j)=>!!progress[t.name+"::"+j]).length;return {...t,i,problems:ps,count:ps.length,done};}).filter(t=>{
+  const hay=[t.name,t.prereq,t.learn,...t.tags].join(" ").toLowerCase();
+  return hay.includes(q)&&(filter==="all"||(filter==="not"&&t.done===0)||(filter==="some"&&t.done>0&&t.done<t.count)||(filter==="done"&&t.done===t.count));
+ });
+ if(sort==="remaining")items.sort((a,b)=>(b.count-b.done)-(a.count-a.done));if(sort==="alpha")items.sort((a,b)=>a.name.localeCompare(b.name));
+ list.innerHTML=items.map(t=>`<article class="card topic">
+ <div class="topic-top"><div><h3>${esc(t.name)}</h3><div class="meta">${t.count} NeetCode problems · Roadmap topic ${t.i+1}</div></div><span class="count">${t.done}/${t.count}</span></div>
+ <div class="prereq"><b>Prerequisites:</b> ${esc(t.prereq)}</div>
+ <p class="topic-desc"><b style="color:var(--ink)">Topic overview:</b> ${esc(t.learn)}</p>
+ <div class="concepts"><strong>Concepts to learn first</strong><ul>${t.concepts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+ <div class="resource-label">Learn the concepts · tutorials and documentation</div>
+ <div class="tags">${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div>
+ <div class="resources">${t.links.map(l=>`<a class="resource" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
+ <details class="problem-details">
+ <summary><span>Practice problems</span><span class="topic-progress">${t.done}/${t.count} completed</span></summary>
+ <div class="problem-list">
+ ${t.problems.map((p,j)=>{const key=t.name+"::"+j,done=!!progress[key];return `<label class="problem-row ${done?"done":""}">
+ <input type="checkbox" data-problem="${esc(key)}" ${done?"checked":""} aria-label="Mark ${esc(p.name)} complete">
+ <a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)} ↗</a>
+ <span class="difficulty">NeetCode</span>
+ </label>`;}).join("")}
+ <div class="problem-hint">Open the problem from NeetCode, then tick the circle when you can solve and explain it independently.</div>
+ </div></details>
+ <div class="topic-foot"><span class="topic-progress">${t.done===t.count?"✓ Topic completed":t.done>0?"In progress":"Not started"}</span>
+ <span class="topic-progress">${t.count} problems · ${t.done} done</span></div>
+ </article>`).join("")||'<div class="card" style="padding:24px;color:var(--muted)">No matching topics. Try another search.</div>';
+ list.querySelectorAll("input[data-problem]").forEach(box=>box.addEventListener("change",()=>{progress[box.dataset.problem]=box.checked;save(box.dataset.problem)}));
+}
+["search","statusFilter","sort"].forEach(id=>document.getElementById(id).addEventListener(id==="search"?"input":"change",render));
+window.DSASprintProgress = {
+ get:()=>({...progress}),
+ replace:(next)=>{progress=next&&typeof next==="object"?next:{};localStorage.setItem(STORAGE,JSON.stringify(progress));render();}
+};
+render();
+</script>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="./config.js"></script>
+<script src="./cloud-sync.js"></script>
+<script>
+(() => {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA offline setup failed", err));
+    });
+  }
+  let installPrompt = null;
+  const installBtn = document.getElementById("installBtn");
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installBtn.hidden = true;
+    });
+  }
+  window.addEventListener("appinstalled", () => {
+    if (installBtn) installBtn.hidden = true;
+  });
+})();
+</script>
+
+</body>
+</html>
