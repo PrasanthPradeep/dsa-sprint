@@ -4,6 +4,7 @@ const FILE_PREFIX="dsa-sprint-progress-";
 const STORAGE_KEY="dsa-sprint-problems-v2";
 const META_KEY="dsa-sprint-cloud-meta-v1";
 const DEVICE_KEY="dsa-sprint-device-id-v1";
+const TOKEN_KEY="dsa-sprint-google-token-v1";
 const SCOPE="https://www.googleapis.com/auth/drive.appdata";
 const API="https://www.googleapis.com/drive/v3";
 const UPLOAD="https://www.googleapis.com/upload/drive/v3";
@@ -35,7 +36,7 @@ function authorize(){
   authPending=true;status("Connecting…","Waiting for Google authorization.","syncing");
   tokenClient=google.accounts.oauth2.initTokenClient({
    client_id:config(),scope:SCOPE,include_granted_scopes:true,
-   callback:r=>{authPending=false;if(r?.access_token){accessToken=r.access_token;resolve()}else{status("Local only","Google authorization was not completed.");reject(Error(r?.error_description||"Authorization failed."));}},
+   callback:r=>{authPending=false;if(r?.access_token){accessToken=r.access_token;localStorage.setItem(TOKEN_KEY,accessToken);resolve()}else{status("Local only","Google authorization was not completed.");reject(Error(r?.error_description||"Authorization failed."));}},
    error_callback:e=>{authPending=false;status("Local only","Google authorization was cancelled or blocked.");reject(Error(e?.message||"Authorization failed."));}
   });
   tokenClient.requestAccessToken();
@@ -47,7 +48,7 @@ async function request(url,options={}){
  const r=await fetch(url,{...options,headers});
  if(!r.ok){
   let message="";try{message=(await r.json()).error?.message||""}catch(_){}
-  if(r.status===401){accessToken=null;status("Reconnect needed","Your Google authorization expired. Connect Google Drive again.");}
+  if(r.status===401){accessToken=null;localStorage.removeItem(TOKEN_KEY);status("Reconnect needed","Your Google authorization expired. Connect Google Drive again.");}
   throw Error("Google Drive error "+r.status+(message?": "+message:""));
  }
  return r;
@@ -149,7 +150,7 @@ async function connect(){
 }
 function disconnect(){
  clearTimeout(timer);if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
- accessToken=null;ownFileId=null;lastSynced=null;status("Local only","Google Drive disconnected. Your local progress remains on this device.");
+ accessToken=null;ownFileId=null;lastSynced=null;localStorage.removeItem(TOKEN_KEY);status("Local only","Google Drive disconnected. Your local progress remains on this device.");
 }
 function onLocalChange(key){
  const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);schedule();
@@ -159,5 +160,7 @@ el.sync.addEventListener("click",()=>sync().catch(e=>status("Sync issue",e.messa
 el.disconnect.addEventListener("click",disconnect);
 window.addEventListener("online",schedule);window.addEventListener("focus",schedule);
 window.DSASprintCloud={onLocalChange,syncNow:sync,disconnect};
-status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");
+const savedToken=localStorage.getItem(TOKEN_KEY);
+if(savedToken){accessToken=savedToken;status("Google Drive connected","Restoring Google Drive connection…","connected");sync().catch(e=>status("Reconnect needed",e.message));}
+else status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");
 })();
