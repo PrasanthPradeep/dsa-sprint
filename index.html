@@ -324,7 +324,11 @@ function render(){
 const savedHours=Number(localStorage.getItem(PLAN_STORAGE));
 const hoursSelect=document.getElementById("hoursPerDay");
 if([...hoursSelect.options].some(option=>Number(option.value)===savedHours))hoursSelect.value=String(savedHours);
-hoursSelect.addEventListener("change",updatePlan);
+window.DSASprintPlan = {
+ get:()=>Number(localStorage.getItem(PLAN_STORAGE))||1,
+ replace:hours=>{hoursSelect.value=String(hours);updatePlan();}
+};
+hoursSelect.addEventListener("change",()=>{updatePlan();if(window.DSASprintCloud)window.DSASprintCloud.onPlanChange(hoursSelect.value);});
 window.DSASprintProgress = {
  get:()=>({...progress}),
  replace:(next)=>{progress=next&&typeof next==="object"?next:{};localStorage.setItem(STORAGE,JSON.stringify(progress));render();}

@@ -3,6 +3,8 @@
 const FILE_PREFIX="dsa-sprint-progress-";
 const STORAGE_KEY="dsa-sprint-problems-v2";
 const META_KEY="dsa-sprint-cloud-meta-v1";
+const PLAN_STORAGE_KEY="dsa-sprint-hours-per-day-v1";
+const PLAN_META_KEY="dsa-sprint-plan-meta-v1";
 const DEVICE_KEY="dsa-sprint-device-id-v1";
 const TOKEN_KEY="dsa-sprint-google-token-v1";
 const AUTH_KEY="dsa-sprint-google-authorized-v1";
@@ -21,6 +23,9 @@ const el={
 let accessToken=null, tokenClient=null, ownFileId=null, timer=null, syncing=false, authPending=false, lastSynced=null;
 const getMeta=()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||"{}")}catch(_){return {}}};
 const setMeta=v=>localStorage.setItem(META_KEY,JSON.stringify(v));
+const getPlanMeta=()=>{try{return JSON.parse(localStorage.getItem(PLAN_META_KEY)||"{}")}catch(_){return {}}};
+const setPlanMeta=v=>localStorage.setItem(PLAN_META_KEY,JSON.stringify(v));
+const getPlan=()=>({dailyHours:Number(window.DSASprintPlan?.get?.()||localStorage.getItem(PLAN_STORAGE_KEY))||1,...getPlanMeta()});
 let deviceId=localStorage.getItem(DEVICE_KEY);
 if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));localStorage.setItem(DEVICE_KEY,deviceId);}
 
@@ -116,31 +121,43 @@ function merge(localProgress,localMeta,remote){
  }
  return {progress:out,meta};
 }
-const payload=(p,m)=>({schemaVersion:1,app:"DSA Sprint",updatedAt:new Date().toISOString(),progress:entries(p,m)});
-async function mergeAllCloudSnapshots(localProgress,localMeta){
+function mergePlan(localPlan,remotePlan){
+ const x=localPlan||{dailyHours:1,updatedAt:0,deviceId:""},y=remotePlan;
+ if(!y||!Number(y.dailyHours))return x;
+ if(Number(x.updatedAt||0)!==Number(y.updatedAt||0))return Number(x.updatedAt||0)>Number(y.updatedAt||0)?x:y;
+ return String(x.deviceId||"").localeCompare(String(y.deviceId||""))>=0?x:y;
+}
+const payload=(p,m,plan)=>({schemaVersion:1,app:"DSA Sprint",updatedAt:new Date().toISOString(),progress:entries(p,m),settings:{dailyHours:plan.dailyHours,updatedAt:Number(plan.updatedAt||0),deviceId:String(plan.deviceId||"")}});
+async function mergeAllCloudSnapshots(localProgress,localMeta,localPlan){
  const files=await listProgressFiles();
  const snapshots=await readRemoteFiles(files);
- let merged={progress:localProgress,meta:localMeta};
+ let merged={progress:localProgress,meta:localMeta,plan:localPlan};
  for(const snapshot of snapshots){
-  merged=merge(merged.progress,merged.meta,{progress:snapshot.progress});
+  const mergedProgress=merge(merged.progress,merged.meta,{progress:snapshot.progress});
+  merged={...mergedProgress,plan:mergePlan(merged.plan,snapshot.settings)};
  }
  return merged;
+}
+function applyPlan(plan){
+ localStorage.setItem(PLAN_STORAGE_KEY,String(plan.dailyHours));setPlanMeta({updatedAt:Number(plan.updatedAt||0),deviceId:String(plan.deviceId||"")});
+ if(window.DSASprintPlan?.replace)window.DSASprintPlan.replace(plan.dailyHours);
 }
 async function sync(){
  if(syncing)return;if(!accessToken)throw Error("Connect Google Drive first.");
  syncing=true;status("Syncing…","Merging progress snapshots from your Google Drive.","syncing");
  try{
-  let merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta());
+  let merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta(),getPlan());
   localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.progress));setMeta(merged.meta);window.DSASprintProgress.replace(merged.progress);
-  await writeOwnFile(payload(merged.progress,merged.meta));
+  applyPlan(merged.plan);await writeOwnFile(payload(merged.progress,merged.meta,merged.plan));
 
   // Device-specific files avoid cross-device write collisions. Re-read after upload
   // so this device can immediately incorporate snapshots that arrived during sync.
-  merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta());
+  merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta(),getPlan());
   const current=window.DSASprintProgress.get();
-  if(JSON.stringify(merged.progress)!==JSON.stringify(current)){
+  const currentPlan=getPlan();
+  if(JSON.stringify(merged.progress)!==JSON.stringify(current)||merged.plan.dailyHours!==currentPlan.dailyHours){
    localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.progress));setMeta(merged.meta);window.DSASprintProgress.replace(merged.progress);
-   await writeOwnFile(payload(merged.progress,merged.meta));
+   applyPlan(merged.plan);await writeOwnFile(payload(merged.progress,merged.meta,merged.plan));
   }
 
   lastSynced=new Date();
@@ -162,6 +179,9 @@ function disconnect(){
 }
 function onLocalChange(key){
  const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);schedule();
+}
+function onPlanChange(hours){
+ setPlanMeta({updatedAt:Date.now(),deviceId});schedule();
 }
 el.connect.addEventListener("click",connect);
 el.sync.addEventListener("click",()=>sync().catch(e=>status("Sync issue",e.message+" Local progress is safe.","syncing")));
@@ -212,6 +232,6 @@ window.addEventListener("load",()=>{
  setTimeout(autoConnectAndSync,1000);
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoConnectAndSync()});
-window.DSASprintCloud={onLocalChange,syncNow:sync,disconnect};
+window.DSASprintCloud={onLocalChange,onPlanChange,syncNow:sync,disconnect};
 autoConnectAndSync();
 })();
