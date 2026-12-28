@@ -4,7 +4,10 @@
   "description": "DSA Sprint is a personal Data Structures and Algorithms learning tracker that helps users follow a structured problem-solving roadmap, track their progress, and synchronize their learning data securely with their own Google Drive account.",
   "main": "cloud-sync.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "repository": {
     "type": "git",
@@ -13,7 +16,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/PrasanthPradeep/dsa-sprint/issues"
   },
