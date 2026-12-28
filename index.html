@@ -25,15 +25,12 @@
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 button,input{font:inherit}button{cursor:pointer}
 .shell{max-width:1180px;margin:auto;padding:24px}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;padding:12px 0;background:var(--bg)}
 .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.04em;font-size:19px}
 .logo{width:38px;height:38px;border-radius:12px;background:#e9eaff;color:#4848bc;display:grid;place-items:center;font-weight:900}
 .hamburger{border:0;background:transparent;font-size:22px;color:var(--ink);cursor:pointer;padding:4px 8px;border-radius:8px}
 
-.install-btn{border:0;background:var(--accent);color:#fff;border-radius:11px;padding:9px 13px;font-size:12px;font-weight:800;box-shadow:0 3px 10px rgba(91,91,214,.16)}
-.install-btn[hidden]{display:none}
-
-.nav{display:flex;gap:8px;flex-wrap:wrap}.nav a{color:var(--muted);padding:8px 12px;border-radius:10px;font-size:13px;font-weight:650}.nav a:hover{background:var(--surface);text-decoration:none;color:var(--ink)}
+.nav{display:none;gap:8px;flex-wrap:wrap}.nav a{color:var(--muted);padding:8px 12px;border-radius:10px;font-size:13px;font-weight:650}.nav a:hover{background:var(--surface);text-decoration:none;color:var(--ink)}
 .hero{display:grid;grid-template-columns:1.45fr .8fr;gap:20px;margin-bottom:20px}
 .panel,.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .hero-main{padding:34px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--accent);font-weight:800}
@@ -83,7 +80,7 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
 .note{background:#fff9eb;border:1px solid #f3e5c6;color:#72521e;padding:14px 16px;border-radius:13px;font-size:13px}
 .footer{padding:26px 0 42px;color:var(--muted);font-size:12px;text-align:center}
 @media(max-width:800px){.hero{grid-template-columns:1fr}.week-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:620px){.shell{padding:15px}.nav{display:none}.hero-main{padding:24px}.topic-list,.week-grid,.routine,.foundation{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.resources-table{font-size:12px}.resources-table th,.resources-table td{padding:8px}}
+@media(max-width:620px){.shell{padding:15px}.hero-main{padding:24px}.topic-list,.week-grid,.routine,.foundation{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.resources-table{font-size:12px}.resources-table th,.resources-table td{padding:8px}}
 
 .cloud-panel{padding:22px}.cloud-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.cloud-heading h2{margin:5px 0 2px}
 .cloud-state{font-size:11px;font-weight:800;color:#68738a;background:#f1f3f9;padding:6px 10px;border-radius:99px;white-space:nowrap}
@@ -95,12 +92,13 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
 @media(max-width:620px){.cloud-heading{flex-direction:column}.cloud-actions button{flex:1}}
 
 
-.nav{display:none}.nav.open{display:flex;flex-direction:column;position:absolute;top:62px;left:0;right:0;background:#fff;padding:16px;border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:var(--shadow);z-index:45;gap:8px}
-.menu-cloud{border-top:1px solid var(--line);margin-top:8px;padding-top:16px}
+.nav.open{display:flex;flex-direction:column;position:absolute;top:62px;left:0;right:0;background:#fff;padding:16px;border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:var(--shadow);z-index:45;gap:8px}
+.menu-cloud{display:block;border-top:1px solid var(--line);margin-top:8px;padding-top:16px}
 .menu-cloud .cloud-heading{flex-direction:column;align-items:flex-start}
 .menu-cloud .cloud-heading h2{font-size:20px}
 .menu-cloud .cloud-actions{margin-top:14px;flex-direction:column}
 .menu-cloud .cloud-actions button{width:100%;text-align:left}
+@media(max-width:620px){.menu-cloud{display:block}}
 
 </style>
 </head>
@@ -117,7 +115,7 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
       <p class="cloud-message" id="cloudMessage" aria-live="polite">Your progress is saved on this device. Connect Google Drive to back it up to your private DSA Sprint app-data folder.</p>
       <div class="cloud-footnote">Uses Google's app-specific <code>drive.appdata</code> permission. The backup is hidden from the normal Drive file list and can only be accessed by DSA Sprint. You can disconnect at any time.</div>
     </div>
-  </nav><button class="install-btn" id="installBtn">Install app</button></header>
+  </nav></header>
 
 
 <section class="hero">
@@ -272,34 +270,12 @@ render();
       navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA offline setup failed", err));
     });
   }
-  let installPrompt = null;
-  const installBtn = document.getElementById("installBtn");
-  window.addEventListener("beforeinstallprompt", event => {
-    event.preventDefault();
-    installPrompt = event;
-    if (installBtn) installBtn.hidden = false;
-  });
-  if (installBtn) {
-    installBtn.addEventListener("click", async () => {
-      if (!installPrompt) return;
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
-      installBtn.hidden = true;
-    });
-  }
-  window.addEventListener("appinstalled", () => {
-    if (installBtn) installBtn.hidden = true;
-  });
-
   const ham=document.getElementById("hamburger");
   const nav=document.getElementById("menu");
   let hamOpen=false;
   ham.addEventListener("click",()=>{hamOpen=!hamOpen;nav.classList.toggle("open",hamOpen);ham.setAttribute("aria-expanded",hamOpen);});
   nav.addEventListener("click",event=>{if(event.target.closest("a")){hamOpen=false;nav.classList.remove("open");ham.setAttribute("aria-expanded","false");}});
   document.addEventListener("click",event=>{if(hamOpen&&!nav.contains(event.target)&&!ham.contains(event.target)){hamOpen=false;nav.classList.remove("open");ham.setAttribute("aria-expanded","false");}});
-  // Install PWA from menu fallback
-  if(installBtn){installBtn.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.style.display="none";});}
 })();
 </script>
 
