@@ -291,6 +291,7 @@ function save(changedKey){
  render();
 }
 function render(){
+ const openTopics=new Set([...list.querySelectorAll("details.problem-details[open]")].map(details=>details.dataset.topic));
  const total=Object.values(problemSets).reduce((n,a)=>n+a.length,0);
  const solved=Object.values(progress).filter(Boolean).length;
  document.getElementById("solvedTotal").textContent=solved;
@@ -310,7 +311,7 @@ function render(){
  <div class="resource-label">Learn the concepts · tutorials and documentation</div>
  <div class="tags">${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div>
  <div class="resources">${t.links.map(l=>`<a class="resource" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
- <details class="problem-details">
+ <details class="problem-details" data-topic="${esc(t.name)}">
  <summary><span class="summary-title"><span class="summary-icon" aria-hidden="true">›</span><span>Practice problems</span></span><span class="summary-count">${t.done}/${t.count} completed</span></summary>
  <div class="problem-list">
  ${t.problems.map((p,j)=>{const key=t.name+"::"+j,done=!!progress[key];return `<label class="problem-row ${done?"done":""}">
@@ -323,6 +324,7 @@ function render(){
  <div class="topic-foot"><span class="topic-progress">${t.done===t.count?"✓ Topic completed":t.done>0?"In progress":"Not started"}</span>
  <span class="topic-progress">${t.count} problems · ${t.done} done</span></div>
  </article>`).join("")||'<div class="card" style="padding:24px;color:var(--muted)">No matching topics. Try another search.</div>';
+ list.querySelectorAll("details.problem-details").forEach(details=>{if(openTopics.has(details.dataset.topic))details.open=true;});
  list.querySelectorAll("input[data-problem]").forEach(box=>box.addEventListener("change",()=>{progress[box.dataset.problem]=box.checked;save(box.dataset.problem)}));
 }
 ["search","statusFilter","sort"].forEach(id=>document.getElementById(id).addEventListener(id==="search"?"input":"change",render));
