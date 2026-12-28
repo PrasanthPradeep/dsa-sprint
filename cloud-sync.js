@@ -20,7 +20,7 @@ const el={
  indicator:document.getElementById("driveStatusIndicator"),
  indicatorLabel:document.getElementById("driveStatusLabel")
 };
-let accessToken=null, tokenClient=null, ownFileId=null, timer=null, syncing=false, authPending=false, lastSynced=null;
+let accessToken=null, tokenClient=null, ownFileId=null, timer=null, autoRetryTimer=null, autoRetryAttempt=0, syncing=false, authPending=false, lastSynced=null;
 const getMeta=()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||"{}")}catch(_){return {}}};
 const setMeta=v=>localStorage.setItem(META_KEY,JSON.stringify(v));
 const getPlanMeta=()=>{try{return JSON.parse(localStorage.getItem(PLAN_META_KEY)||"{}")}catch(_){return {}}};
@@ -169,12 +169,18 @@ async function sync(){
  }
 }
 function schedule(){if(!accessToken)return;clearTimeout(timer);timer=setTimeout(()=>sync().catch(e=>status("Sync issue",e.message+" Your local progress is still saved.","syncing")),1600);}
+function clearAutoRetry(){clearTimeout(autoRetryTimer);autoRetryTimer=null;autoRetryAttempt=0;}
+function scheduleAutoRetry(){
+ if(autoRetryTimer||(!accessToken&&!localStorage.getItem(AUTH_KEY))||navigator.onLine===false)return;
+ const delay=Math.min(60000,2000*Math.pow(2,autoRetryAttempt++));
+ autoRetryTimer=setTimeout(()=>{autoRetryTimer=null;autoConnectAndSync()},delay);
+}
 async function connect(){
- try{await authorize();status("Connected","Merging local progress with your cloud backup.","connected");await sync();}
+ try{await authorize();status("Connected","Merging local progress with your cloud backup.","connected");await sync();clearAutoRetry();}
  catch(e){status("Local only",e.message);}
 }
 function disconnect(){
- clearTimeout(timer);if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
+ clearTimeout(timer);clearAutoRetry();if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
  accessToken=null;ownFileId=null;lastSynced=null;localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(AUTH_KEY);status("Local only","Google Drive disconnected. Your local progress remains on this device.");
 }
 function onLocalChange(key){
@@ -187,7 +193,7 @@ el.connect.addEventListener("click",connect);
 el.sync.addEventListener("click",()=>sync().catch(e=>status("Sync issue",e.message+" Local progress is safe.","syncing")));
 el.disconnect.addEventListener("click",disconnect);
 async function autoConnectAndSync(){
- if(syncing||authPending)return;
+ if(syncing||authPending){scheduleAutoRetry();return;}
  const savedToken=localStorage.getItem(TOKEN_KEY);
  if(savedToken)accessToken=savedToken;
  if(!accessToken){
@@ -198,10 +204,12 @@ async function autoConnectAndSync(){
   status("Connecting…","Restoring Google Drive connection and syncing your progress.","syncing");
   if(!await waitForGoogle()){
    status("Reconnect needed","Google sign-in is still loading. Your local progress is still saved on this device.");
+   scheduleAutoRetry();
    return;
   }
   if(!await silentlyReconnect()){
    status("Reconnect needed","Google authorization needs attention. Your local progress is still saved on this device.");
+   scheduleAutoRetry();
    return;
   }
  }
@@ -209,10 +217,13 @@ async function autoConnectAndSync(){
  try{await sync()}
  catch(e){
   if(await waitForGoogle()&&await silentlyReconnect()){
-   try{await sync();return}catch(retryError){e=retryError}
+   try{await sync();clearAutoRetry();return}catch(retryError){e=retryError}
   }
   status("Reconnect needed",e.message+" Your local progress is still saved on this device.");
+  scheduleAutoRetry();
+  return;
  }
+ clearAutoRetry();
 }
 function waitForGoogle(timeout=6000){
  if(window.google?.accounts?.oauth2)return Promise.resolve(true);
