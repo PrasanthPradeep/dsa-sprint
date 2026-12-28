@@ -23,7 +23,7 @@ if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Mat
 
 function status(label,message,kind=""){
  el.state.textContent=label;el.state.className="cloud-state"+(kind?" "+kind:"");if(message)el.message.textContent=message;
- el.connect.disabled=authPending||syncing;el.sync.disabled=!accessToken||syncing;el.disconnect.disabled=!accessToken||syncing;
+ el.connect.disabled=authPending||syncing;el.sync.disabled=!accessToken||syncing;el.disconnect.disabled=!accessToken||syncing;el.connect.style.display=accessToken?"none":"";
 }
 function config(){
  const id=window.DSA_SPRINT_CONFIG?.googleClientId;
