@@ -5,6 +5,7 @@ const STORAGE_KEY="dsa-sprint-problems-v2";
 const META_KEY="dsa-sprint-cloud-meta-v1";
 const DEVICE_KEY="dsa-sprint-device-id-v1";
 const TOKEN_KEY="dsa-sprint-google-token-v1";
+const AUTH_KEY="dsa-sprint-google-authorized-v1";
 const SCOPE="https://www.googleapis.com/auth/drive.appdata";
 const API="https://www.googleapis.com/drive/v3";
 const UPLOAD="https://www.googleapis.com/upload/drive/v3";
@@ -25,7 +26,7 @@ if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Mat
 
 function status(label,message,kind=""){
  el.state.textContent=label;el.state.className="cloud-state"+(kind?" "+kind:"");if(message)el.message.textContent=message;
- if(el.indicator){const connected=kind==="connected";const indicatorText=connected?"Google Drive connected":"Google Drive not connected";el.indicator.classList.toggle("connected",connected);el.indicator.title=indicatorText;el.indicator.setAttribute("aria-label",indicatorText);if(el.indicatorLabel)el.indicatorLabel.textContent=indicatorText;}
+ if(el.indicator){const syncingNow=kind==="syncing",connected=kind==="connected";const indicatorText=syncingNow?"Google Drive syncing…":connected?"Google Drive connected":"Google Drive not connected";el.indicator.classList.toggle("connected",connected);el.indicator.classList.toggle("syncing",syncingNow);el.indicator.title=indicatorText;el.indicator.setAttribute("aria-label",indicatorText);if(el.indicatorLabel)el.indicatorLabel.textContent=indicatorText;}
  el.connect.disabled=authPending||syncing;el.sync.disabled=!accessToken||syncing;el.disconnect.disabled=!accessToken||syncing;el.connect.style.display=accessToken?"none":"";
 }
 function config(){
@@ -34,16 +35,20 @@ function config(){
  if(!window.google?.accounts?.oauth2)throw Error("Google sign-in did not load. Check your internet connection.");
  return id;
 }
-function authorize(){
+function authorize(options={}){
  return new Promise((resolve,reject)=>{
   authPending=true;status("Connecting…","Waiting for Google authorization.","syncing");
   tokenClient=google.accounts.oauth2.initTokenClient({
    client_id:config(),scope:SCOPE,include_granted_scopes:true,
-   callback:r=>{authPending=false;if(r?.access_token){accessToken=r.access_token;localStorage.setItem(TOKEN_KEY,accessToken);resolve()}else{status("Local only","Google authorization was not completed.");reject(Error(r?.error_description||"Authorization failed."));}},
+   callback:r=>{authPending=false;if(r?.access_token){accessToken=r.access_token;localStorage.setItem(TOKEN_KEY,accessToken);localStorage.setItem(AUTH_KEY,"1");resolve()}else{status("Local only","Google authorization was not completed.");reject(Error(r?.error_description||"Authorization failed."));}},
    error_callback:e=>{authPending=false;status("Local only","Google authorization was cancelled or blocked.");reject(Error(e?.message||"Authorization failed."));}
   });
-  tokenClient.requestAccessToken();
+  tokenClient.requestAccessToken(options.silent?{prompt:"none"}:undefined);
  });
+}
+async function silentlyReconnect(){
+ try{await authorize({silent:true});return true}
+ catch(_){return false}
 }
 async function request(url,options={}){
  if(!accessToken)throw Error("Connect Google Drive first.");
@@ -153,7 +158,7 @@ async function connect(){
 }
 function disconnect(){
  clearTimeout(timer);if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
- accessToken=null;ownFileId=null;lastSynced=null;localStorage.removeItem(TOKEN_KEY);status("Local only","Google Drive disconnected. Your local progress remains on this device.");
+ accessToken=null;ownFileId=null;lastSynced=null;localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(AUTH_KEY);status("Local only","Google Drive disconnected. Your local progress remains on this device.");
 }
 function onLocalChange(key){
  const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);schedule();
@@ -161,9 +166,52 @@ function onLocalChange(key){
 el.connect.addEventListener("click",connect);
 el.sync.addEventListener("click",()=>sync().catch(e=>status("Sync issue",e.message+" Local progress is safe.","syncing")));
 el.disconnect.addEventListener("click",disconnect);
-window.addEventListener("online",schedule);window.addEventListener("focus",schedule);
+async function autoConnectAndSync(){
+ if(syncing||authPending)return;
+ const savedToken=localStorage.getItem(TOKEN_KEY);
+ if(savedToken)accessToken=savedToken;
+ if(!accessToken){
+  if(!localStorage.getItem(AUTH_KEY)){
+   status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");
+   return;
+  }
+  status("Connecting…","Restoring Google Drive connection and syncing your progress.","syncing");
+  if(!await waitForGoogle()){
+   status("Reconnect needed","Google sign-in is still loading. Your local progress is still saved on this device.");
+   return;
+  }
+  if(!await silentlyReconnect()){
+   status("Reconnect needed","Google authorization needs attention. Your local progress is still saved on this device.");
+   return;
+  }
+ }
+ status("Connecting…","Restoring Google Drive connection and syncing your progress.","syncing");
+ try{await sync()}
+ catch(e){
+  if(await waitForGoogle()&&await silentlyReconnect()){
+   try{await sync();return}catch(retryError){e=retryError}
+  }
+  status("Reconnect needed",e.message+" Your local progress is still saved on this device.");
+ }
+}
+function waitForGoogle(timeout=6000){
+ if(window.google?.accounts?.oauth2)return Promise.resolve(true);
+ return new Promise(resolve=>{
+  const started=Date.now();
+  const check=()=>{if(window.google?.accounts?.oauth2)return resolve(true);if(Date.now()-started>=timeout)return resolve(false);setTimeout(check,100)};
+  check();
+ });
+}
+window.addEventListener("online",autoConnectAndSync);
+window.addEventListener("focus",autoConnectAndSync);
+window.addEventListener("pageshow",autoConnectAndSync);
+window.addEventListener("load",()=>{
+ autoConnectAndSync();
+ // Give the browser a moment to finish restoring network and Google sign-in
+ // state when a PWA is launched from its app icon.
+ setTimeout(autoConnectAndSync,1000);
+});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoConnectAndSync()});
 window.DSASprintCloud={onLocalChange,syncNow:sync,disconnect};
-const savedToken=localStorage.getItem(TOKEN_KEY);
-if(savedToken){accessToken=savedToken;status("Google Drive connected","Restoring Google Drive connection…","connected");sync().catch(e=>status("Reconnect needed",e.message));}
-else status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");
+autoConnectAndSync();
 })();
