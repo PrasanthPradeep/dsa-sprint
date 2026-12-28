@@ -1,13 +1,10 @@
 {
-  "name": "dsa_sprint_pwa_google_drive_sync",
+  "name": "dsa_sprint",
   "version": "1.0.0",
-  "description": "Each user authorizes their own Google account. Progress is stored in that user's private Google Drive `appDataFolder`. There is no shared database or DSA Sprint backend.",
+  "description": "DSA Sprint is a personal Data Structures and Algorithms learning tracker that helps users follow a structured problem-solving roadmap, track their progress, and synchronize their learning data securely with their own Google Drive account.",
   "main": "cloud-sync.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
     "type": "git",
@@ -16,7 +13,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "module",
+  "type": "commonjs",
   "bugs": {
     "url": "https://github.com/PrasanthPradeep/dsa-sprint/issues"
   },
