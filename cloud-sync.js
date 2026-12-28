@@ -171,7 +171,7 @@ async function sync(){
 function schedule(){if(!accessToken)return;clearTimeout(timer);timer=setTimeout(()=>sync().catch(e=>status("Sync issue",e.message+" Your local progress is still saved.","syncing")),1600);}
 function clearAutoRetry(){clearTimeout(autoRetryTimer);autoRetryTimer=null;autoRetryAttempt=0;}
 function scheduleAutoRetry(){
- if(autoRetryTimer||(!accessToken&&!localStorage.getItem(AUTH_KEY))||navigator.onLine===false)return;
+ if(autoRetryTimer||(!accessToken&&!localStorage.getItem(AUTH_KEY)))return;
  const delay=Math.min(60000,2000*Math.pow(2,autoRetryAttempt++));
  autoRetryTimer=setTimeout(()=>{autoRetryTimer=null;autoConnectAndSync()},delay);
 }
