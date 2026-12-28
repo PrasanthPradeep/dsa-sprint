@@ -1,5 +1,5 @@
-// Put your Google OAuth 2.0 Web client ID here.
-// A client ID is public. Never place a client secret in frontend code.
+// Google OAuth 2.0 Web client ID is provided via .env (GOOGLE_CLIENT_ID).
+// Client IDs are public; never add a client secret to frontend files.
 window.DSA_SPRINT_CONFIG = {
-  googleClientId: "YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+  googleClientId: (typeof process !== 'undefined' && process.env && process.env.GOOGLE_CLIENT_ID) || "YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
 };
