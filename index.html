@@ -107,6 +107,11 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
 .menu-cloud .cloud-actions{margin-top:14px;flex-direction:column}
 .menu-cloud .cloud-actions button{width:100%;text-align:left}
 @media(max-width:620px){.menu-cloud{display:block}}
+.menu-profile-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;border-top:1px solid var(--line);margin-top:8px;padding-top:16px}
+.menu-profile-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:800}
+.menu-profile-link:hover{background:var(--accent-soft);border-color:#d7d7ff;color:var(--accent);text-decoration:none}
+.menu-profile-link small{font-size:16px;line-height:1;color:var(--accent)}
+@media(max-width:380px){.menu-profile-links{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -122,6 +127,10 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
       <div class="cloud-actions"><button class="cloud-primary" id="connectGoogleBtn" type="button">Connect Google Drive</button><button class="cloud-secondary" id="syncNowBtn" type="button" disabled>Sync now</button><button class="cloud-secondary" id="disconnectGoogleBtn" type="button" disabled>Disconnect</button></div>
       <p class="cloud-message" id="cloudMessage" aria-live="polite">Your progress is saved on this device. Connect Google Drive to back it up to your private DSA Sprint app-data folder.</p>
       <div class="cloud-footnote">Uses Google's app-specific <code>drive.appdata</code> permission. The backup is hidden from the normal Drive file list and can only be accessed by DSA Sprint. You can disconnect at any time.</div>
+    </div>
+    <div class="menu-profile-links" aria-label="Prasanth's links">
+      <a class="menu-profile-link" href="https://prasanthp.tech" target="_blank" rel="noopener noreferrer"><span>Portfolio</span><small aria-hidden="true">↗</small></a>
+      <a class="menu-profile-link" href="https://github.com/PrasanthPradeep" target="_blank" rel="noopener noreferrer"><span>GitHub</span><small aria-hidden="true">↗</small></a>
     </div>
   </nav></header>
 
