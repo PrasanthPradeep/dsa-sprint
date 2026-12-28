@@ -1,0 +1,163 @@
+(() => {
+"use strict";
+const FILE_PREFIX="dsa-sprint-progress-";
+const STORAGE_KEY="dsa-sprint-problems-v2";
+const META_KEY="dsa-sprint-cloud-meta-v1";
+const DEVICE_KEY="dsa-sprint-device-id-v1";
+const SCOPE="https://www.googleapis.com/auth/drive.appdata";
+const API="https://www.googleapis.com/drive/v3";
+const UPLOAD="https://www.googleapis.com/upload/drive/v3";
+const el={
+ state:document.getElementById("cloudState"),
+ message:document.getElementById("cloudMessage"),
+ connect:document.getElementById("connectGoogleBtn"),
+ sync:document.getElementById("syncNowBtn"),
+ disconnect:document.getElementById("disconnectGoogleBtn")
+};
+let accessToken=null, tokenClient=null, ownFileId=null, timer=null, syncing=false, authPending=false, lastSynced=null;
+const getMeta=()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||"{}")}catch(_){return {}}};
+const setMeta=v=>localStorage.setItem(META_KEY,JSON.stringify(v));
+let deviceId=localStorage.getItem(DEVICE_KEY);
+if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));localStorage.setItem(DEVICE_KEY,deviceId);}
+
+function status(label,message,kind=""){
+ el.state.textContent=label;el.state.className="cloud-state"+(kind?" "+kind:"");if(message)el.message.textContent=message;
+ el.connect.disabled=authPending||syncing;el.sync.disabled=!accessToken||syncing;el.disconnect.disabled=!accessToken||syncing;
+}
+function config(){
+ const id=window.DSA_SPRINT_CONFIG?.googleClientId;
+ if(!id||id.includes("YOUR_GOOGLE_"))throw Error("Add your Google OAuth Web client ID to config.js. Follow README.md.");
+ if(!window.google?.accounts?.oauth2)throw Error("Google sign-in did not load. Check your internet connection.");
+ return id;
+}
+function authorize(){
+ return new Promise((resolve,reject)=>{
+  authPending=true;status("Connecting…","Waiting for Google authorization.","syncing");
+  tokenClient=google.accounts.oauth2.initTokenClient({
+   client_id:config(),scope:SCOPE,include_granted_scopes:true,
+   callback:r=>{authPending=false;if(r?.access_token){accessToken=r.access_token;resolve()}else{status("Local only","Google authorization was not completed.");reject(Error(r?.error_description||"Authorization failed."));}},
+   error_callback:e=>{authPending=false;status("Local only","Google authorization was cancelled or blocked.");reject(Error(e?.message||"Authorization failed."));}
+  });
+  tokenClient.requestAccessToken();
+ });
+}
+async function request(url,options={}){
+ if(!accessToken)throw Error("Connect Google Drive first.");
+ const headers=new Headers(options.headers||{});headers.set("Authorization","Bearer "+accessToken);
+ const r=await fetch(url,{...options,headers});
+ if(!r.ok){
+  let message="";try{message=(await r.json()).error?.message||""}catch(_){}
+  if(r.status===401){accessToken=null;status("Reconnect needed","Your Google authorization expired. Connect Google Drive again.");}
+  throw Error("Google Drive error "+r.status+(message?": "+message:""));
+ }
+ return r;
+}
+async function listProgressFiles(){
+ const q=encodeURIComponent("name contains '"+FILE_PREFIX+"' and trashed=false");
+ const r=await request(API+"/files?spaces=appDataFolder&q="+q+"&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime,version)");
+ const data=await r.json();
+ const files=(data.files||[]).filter(f=>f.name&&f.name.startsWith(FILE_PREFIX));
+ return files;
+}
+async function readRemoteFiles(files){
+ const snapshots=await Promise.all(files.map(async f=>{
+  const response=await request(API+"/files/"+encodeURIComponent(f.id)+"?alt=media");
+  const data=await response.json();
+  if(data?.schemaVersion!==1||!data.progress||typeof data.progress!=="object")
+    throw Error("A DSA Sprint cloud backup has an unsupported format. Local progress was left untouched.");
+  return data;
+ }));
+ return snapshots;
+}
+async function writeOwnFile(payload){
+ const name=FILE_PREFIX+deviceId+".json";
+ const metadata={name,mimeType:"application/json"};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const makeForm=()=>{const form=new FormData();form.append("metadata",new Blob([JSON.stringify(metadata)],{type:"application/json"}));form.append("file",blob);return form;};
+ if(!ownFileId){
+  const files=await listProgressFiles();
+  ownFileId=files.find(f=>f.name===name)?.id||null;
+ }
+ if(ownFileId){
+  const r=await request(UPLOAD+"/files/"+encodeURIComponent(ownFileId)+"?uploadType=multipart&fields=id,name,modifiedTime,version",{method:"PATCH",body:makeForm()});
+  return r.json();
+ }
+ metadata.parents=["appDataFolder"];
+ const form=makeForm();
+ // Rebuild metadata with appDataFolder as parent for file creation.
+ form.set("metadata",new Blob([JSON.stringify(metadata)],{type:"application/json"}));
+ const r=await request(UPLOAD+"/files?uploadType=multipart&fields=id,name,modifiedTime,version",{method:"POST",body:form});
+ const created=await r.json();ownFileId=created.id;return created;
+}
+function entries(progress,meta){
+ const result={};
+ for(const [key,value] of Object.entries(progress||{})){
+  result[key]={done:!!value,updatedAt:Number(meta[key]?.updatedAt||0),deviceId:String(meta[key]?.deviceId||"")};
+ }
+ return result;
+}
+function merge(localProgress,localMeta,remote){
+ const a=entries(localProgress,localMeta),b=remote?.progress||{},out={},meta={};
+ for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
+  const x=a[key],y=b[key];let winner;
+  if(!x)winner=y;else if(!y)winner=x;
+  else if(Number(x.updatedAt||0)!==Number(y.updatedAt||0))winner=Number(x.updatedAt||0)>Number(y.updatedAt||0)?x:y;
+  else winner=String(x.deviceId||"").localeCompare(String(y.deviceId||""))>=0?x:y;
+  out[key]=!!winner.done;meta[key]={updatedAt:Number(winner.updatedAt||0),deviceId:String(winner.deviceId||"")};
+ }
+ return {progress:out,meta};
+}
+const payload=(p,m)=>({schemaVersion:1,app:"DSA Sprint",updatedAt:new Date().toISOString(),progress:entries(p,m)});
+async function mergeAllCloudSnapshots(localProgress,localMeta){
+ const files=await listProgressFiles();
+ const snapshots=await readRemoteFiles(files);
+ let merged={progress:localProgress,meta:localMeta};
+ for(const snapshot of snapshots){
+  merged=merge(merged.progress,merged.meta,{progress:snapshot.progress});
+ }
+ return merged;
+}
+async function sync(){
+ if(syncing)return;if(!accessToken)throw Error("Connect Google Drive first.");
+ syncing=true;status("Syncing…","Merging progress snapshots from your Google Drive.","syncing");
+ try{
+  let merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta());
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.progress));setMeta(merged.meta);window.DSASprintProgress.replace(merged.progress);
+  await writeOwnFile(payload(merged.progress,merged.meta));
+
+  // Device-specific files avoid cross-device write collisions. Re-read after upload
+  // so this device can immediately incorporate snapshots that arrived during sync.
+  merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta());
+  const current=window.DSASprintProgress.get();
+  if(JSON.stringify(merged.progress)!==JSON.stringify(current)){
+   localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.progress));setMeta(merged.meta);window.DSASprintProgress.replace(merged.progress);
+   await writeOwnFile(payload(merged.progress,merged.meta));
+  }
+
+  lastSynced=new Date();
+  status("Synced","Progress backed up to your Google Drive app-data folder · "+lastSynced.toLocaleTimeString(),"connected");
+ }finally{
+  syncing=false;
+  if(accessToken)status("Google Drive connected",lastSynced?"Last synced: "+lastSynced.toLocaleString():"Google Drive connected.","connected");
+  else status("Reconnect needed","Your local progress is still saved on this device.");
+ }
+}
+function schedule(){if(!accessToken)return;clearTimeout(timer);timer=setTimeout(()=>sync().catch(e=>status("Sync issue",e.message+" Your local progress is still saved.","syncing")),1600);}
+async function connect(){
+ try{await authorize();status("Connected","Merging local progress with your cloud backup.","connected");await sync();}
+ catch(e){status("Local only",e.message);}
+}
+function disconnect(){
+ clearTimeout(timer);if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
+ accessToken=null;ownFileId=null;lastSynced=null;status("Local only","Google Drive disconnected. Your local progress remains on this device.");
+}
+function onLocalChange(key){
+ const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);schedule();
+}
+el.connect.addEventListener("click",connect);
+el.sync.addEventListener("click",()=>sync().catch(e=>status("Sync issue",e.message+" Local progress is safe.","syncing")));
+el.disconnect.addEventListener("click",disconnect);
+window.addEventListener("online",schedule);window.addEventListener("focus",schedule);
+window.DSASprintCloud={onLocalChange,syncNow:sync,disconnect};
+status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");
+})();
