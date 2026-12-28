@@ -65,10 +65,15 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
 .resources{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.resource{font-size:12px;font-weight:750;padding:7px 10px;border:1px solid #dedfff;border-radius:9px;background:#fafaff}
 
 .problem-details{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
-.problem-details summary{cursor:pointer;list-style:none;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--ink)}
+.problem-details summary{cursor:pointer;list-style:none;padding:12px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--ink);background:linear-gradient(90deg,#fafaff,#fff);transition:background .15s,color .15s}
+.problem-details summary:hover{background:var(--accent-soft);color:var(--accent)}
+.problem-details summary:focus-visible{outline:3px solid rgba(91,91,214,.22);outline-offset:-3px}
+.problem-details summary .summary-title{display:flex;align-items:center;gap:8px}
+.problem-details summary .summary-icon{display:grid;place-items:center;width:20px;height:20px;border:1px solid #d9dbef;border-radius:7px;background:#fff;color:var(--accent);font-size:13px;line-height:1;transition:transform .15s,background .15s}
+.problem-details summary .summary-count{padding:4px 8px;border:1px solid #dedfff;border-radius:99px;background:#fff;color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap}
+.problem-details[open] summary{border-bottom:1px solid var(--line);background:var(--accent-soft);color:var(--accent)}
+.problem-details[open] summary .summary-icon{background:var(--accent);border-color:var(--accent);color:#fff;transform:rotate(90deg)}
 .problem-details summary::-webkit-details-marker{display:none}
-.problem-details summary:after{content:"⌄";color:var(--muted);font-size:16px}
-.problem-details[open] summary:after{content:"⌃"}
 .problem-list{border-top:1px solid var(--line);padding:4px 12px 8px}
 .problem-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0f1f5;font-size:12px}
 .problem-row:last-child{border-bottom:0}
@@ -306,7 +311,7 @@ function render(){
  <div class="tags">${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div>
  <div class="resources">${t.links.map(l=>`<a class="resource" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
  <details class="problem-details">
- <summary><span>Practice problems</span><span class="topic-progress">${t.done}/${t.count} completed</span></summary>
+ <summary><span class="summary-title"><span class="summary-icon" aria-hidden="true">›</span><span>Practice problems</span></span><span class="summary-count">${t.done}/${t.count} completed</span></summary>
  <div class="problem-list">
  ${t.problems.map((p,j)=>{const key=t.name+"::"+j,done=!!progress[key];return `<label class="problem-row ${done?"done":""}">
  <input type="checkbox" data-problem="${esc(key)}" ${done?"checked":""} aria-label="Mark ${esc(p.name)} complete">
