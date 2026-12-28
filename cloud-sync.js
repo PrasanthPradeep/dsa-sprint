@@ -13,7 +13,9 @@ const el={
  message:document.getElementById("cloudMessage"),
  connect:document.getElementById("connectGoogleBtn"),
  sync:document.getElementById("syncNowBtn"),
- disconnect:document.getElementById("disconnectGoogleBtn")
+ disconnect:document.getElementById("disconnectGoogleBtn"),
+ indicator:document.getElementById("driveStatusIndicator"),
+ indicatorLabel:document.getElementById("driveStatusLabel")
 };
 let accessToken=null, tokenClient=null, ownFileId=null, timer=null, syncing=false, authPending=false, lastSynced=null;
 const getMeta=()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||"{}")}catch(_){return {}}};
@@ -23,6 +25,7 @@ if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Mat
 
 function status(label,message,kind=""){
  el.state.textContent=label;el.state.className="cloud-state"+(kind?" "+kind:"");if(message)el.message.textContent=message;
+ if(el.indicator){const connected=kind==="connected";const indicatorText=connected?"Google Drive connected":"Google Drive not connected";el.indicator.classList.toggle("connected",connected);el.indicator.title=indicatorText;el.indicator.setAttribute("aria-label",indicatorText);if(el.indicatorLabel)el.indicatorLabel.textContent=indicatorText;}
  el.connect.disabled=authPending||syncing;el.sync.disabled=!accessToken||syncing;el.disconnect.disabled=!accessToken||syncing;el.connect.style.display=accessToken?"none":"";
 }
 function config(){
