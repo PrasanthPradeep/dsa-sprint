@@ -95,18 +95,12 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
 @media(max-width:620px){.cloud-heading{flex-direction:column}.cloud-actions button{flex:1}}
 
 
-.cloud-trigger{position:fixed;top:110px;right:-14px;width:48px;height:48px;background:#fff;border:1px solid var(--line);border-radius:12px 0 0 12px;box-shadow:var(--shadow);font-size:18px;color:var(--ink);cursor:pointer;transform:translateX(0);transition:transform .2s,border-color .2s;z-index:50}
-.cloud-trigger:hover{border-color:transparent;transform:translateX(-6px)}
-.cloud-flyout{position:fixed;top:0;right:-360px;width:340px;height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-6px 0 24px rgba(31,42,68,.08);z-index:60;transition:right .28s ease;padding:24px;overflow-y:auto}
-.cloud-flyout.open{right:0}
-.cloud-close{position:absolute;top:14px;right:14px;border:0;background:transparent;font-size:18px;cursor:pointer;padding:6px;border-radius:8px;color:var(--muted)}
-.cloud-close:hover{background:var(--surface-2);color:var(--ink)}
-.cloud-flyout .cloud-heading{flex-direction:column;align-items:flex-start}
-.cloud-flyout .cloud-heading h2{margin:5px 0 2px;font-size:20px}
-.cloud-flyout .cloud-actions{margin-top:14px;flex-direction:column}
-.cloud-flyout .cloud-actions button{width:100%;text-align:left;justify-content:flex-start}
-@media(max-width:620px){.cloud-flyout{width:100vw;right:-100vw}.cloud-trigger{right:-10px}}
 .nav{display:none}.nav.open{display:flex;flex-direction:column;position:absolute;top:62px;left:0;right:0;background:#fff;padding:16px;border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:var(--shadow);z-index:45;gap:8px}
+.menu-cloud{border-top:1px solid var(--line);margin-top:8px;padding-top:16px}
+.menu-cloud .cloud-heading{flex-direction:column;align-items:flex-start}
+.menu-cloud .cloud-heading h2{font-size:20px}
+.menu-cloud .cloud-actions{margin-top:14px;flex-direction:column}
+.menu-cloud .cloud-actions button{width:100%;text-align:left}
 
 </style>
 </head>
@@ -114,19 +108,16 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
 <div class="shell">
 <header class="topbar">
   <div class="brand"><img class="logo" src="./icons/icon.png" alt="DSA Sprint logo" width="38" height="38"><span>DSA Sprint</span></div>
-  <button class="hamburger" id="hamburger" type="button" aria-label="Menu">☰</button>
-  <nav class="nav"><a href="#roadmap">Roadmap</a><a href="#topics">Topics & resources</a><a href="#routine">Daily routine</a><a href="#foundations">Foundations</a></nav><button class="install-btn" id="installBtn">Install app</button>
-  <button class="cloud-trigger" id="cloudTrigger" type="button" title="Google Drive">↗</button></header>
-
-<aside class="cloud-flyout" id="cloudFlyout">
-  <button class="cloud-close" id="cloudClose" type="button">✕</button>
-  <div class="cloud-heading"><div><div class="eyebrow">Your data stays yours</div><h2>Google Drive sync</h2><p class="sub">Keep your DSA progress in your own Google account. No shared DSA Sprint database.</p></div><span class="cloud-state" id="cloudState" aria-live="polite">Local only</span></div>
-  <div class="cloud-actions"><button class="cloud-primary" id="connectGoogleBtn" type="button">Connect Google Drive</button><button class="cloud-secondary" id="syncNowBtn" type="button" disabled>Sync now</button><button class="cloud-secondary" id="disconnectGoogleBtn" type="button" disabled>Disconnect</button></div>
-  <p class="cloud-message" id="cloudMessage" aria-live="polite">Your progress is saved on this device. Connect Google Drive to back it up to your private DSA Sprint app-data folder.</p>
-  <div class="cloud-footnote">Uses Google's app-specific <code>drive.appdata</code> permission. The backup is hidden from the normal Drive file list and can only be accessed by DSA Sprint. You can disconnect at any time.</div>
-</aside>
-
-
+  <button class="hamburger" id="hamburger" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false">☰</button>
+  <nav class="nav" id="menu">
+    <a href="#roadmap">Roadmap</a><a href="#topics">Topics & resources</a><a href="#routine">Daily routine</a><a href="#foundations">Foundations</a>
+    <div class="menu-cloud cloud-panel">
+      <div class="cloud-heading"><div><div class="eyebrow">Your data stays yours</div><h2>Google Drive sync</h2><p class="sub">Keep your DSA progress in your own Google account. No shared DSA Sprint database.</p></div><span class="cloud-state" id="cloudState" aria-live="polite">Local only</span></div>
+      <div class="cloud-actions"><button class="cloud-primary" id="connectGoogleBtn" type="button">Connect Google Drive</button><button class="cloud-secondary" id="syncNowBtn" type="button" disabled>Sync now</button><button class="cloud-secondary" id="disconnectGoogleBtn" type="button" disabled>Disconnect</button></div>
+      <p class="cloud-message" id="cloudMessage" aria-live="polite">Your progress is saved on this device. Connect Google Drive to back it up to your private DSA Sprint app-data folder.</p>
+      <div class="cloud-footnote">Uses Google's app-specific <code>drive.appdata</code> permission. The backup is hidden from the normal Drive file list and can only be accessed by DSA Sprint. You can disconnect at any time.</div>
+    </div>
+  </nav><button class="install-btn" id="installBtn">Install app</button></header>
 
 
 <section class="hero">
@@ -301,22 +292,14 @@ render();
     if (installBtn) installBtn.hidden = true;
   });
 
-  const trigger=document.getElementById("cloudTrigger");
-  const flyout=document.getElementById("cloudFlyout");
-  const closeBtn=document.getElementById("cloudClose");
-  let open=false;
-  function toggle(){open=!open;flyout.classList.toggle("open",open);trigger.setAttribute("aria-expanded",open);}
-  trigger.addEventListener("click",toggle);
-  closeBtn.addEventListener("click",()=>{open=false;flyout.classList.remove("open");trigger.setAttribute("aria-expanded","false");});
-  document.addEventListener("click",e=>{if(open&&!flyout.contains(e.target)&&!trigger.contains(e.target)){open=false;flyout.classList.remove("open");trigger.setAttribute("aria-expanded","false");}});
-
   const ham=document.getElementById("hamburger");
-  const nav=document.querySelector(".nav");
+  const nav=document.getElementById("menu");
   let hamOpen=false;
   ham.addEventListener("click",()=>{hamOpen=!hamOpen;nav.classList.toggle("open",hamOpen);ham.setAttribute("aria-expanded",hamOpen);});
+  nav.addEventListener("click",event=>{if(event.target.closest("a")){hamOpen=false;nav.classList.remove("open");ham.setAttribute("aria-expanded","false");}});
+  document.addEventListener("click",event=>{if(hamOpen&&!nav.contains(event.target)&&!ham.contains(event.target)){hamOpen=false;nav.classList.remove("open");ham.setAttribute("aria-expanded","false");}});
   // Install PWA from menu fallback
   if(installBtn){installBtn.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.style.display="none";});}
-  // Cloud trigger alt click toggles flyout handled above
 })();
 </script>
 
