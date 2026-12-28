@@ -1,4 +1,6 @@
-# DSA Sprint PWA — user-owned Google Drive sync
+# DSA Sprint
+
+DSA Sprint is a personal Data Structures and Algorithms learning tracker that helps users follow a structured problem-solving roadmap, track their progress, and synchronize their learning data securely with their own Google Drive account.
 
 Each user authorizes their own Google account. Progress is stored in that user's private Google Drive `appDataFolder`. There is no shared database or DSA Sprint backend.
 
@@ -51,10 +53,10 @@ npm run preview
 
 ## Scripts
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start Vite dev server |
-| `npm run build` | Build production bundle to `dist/` |
+| Script            | Description                          |
+| ----------------- | ------------------------------------ |
+| `npm run dev`     | Start Vite dev server                |
+| `npm run build`   | Build production bundle to `dist/`   |
 | `npm run preview` | Preview the production build locally |
 
 ## Google Cloud setup
@@ -89,6 +91,7 @@ npm run preview
 The app uses a single `icons/icon.png` as the favicon, apple-touch icon, and PWA icon, referenced from `manifest.webmanifest` with purpose `any maskable`.
 
 References:
+
 - App data folder: https://developers.google.com/workspace/drive/api/guides/appdata
 - OAuth scopes: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
 - Google Drive JS quickstart: https://developers.google.com/workspace/drive/api/quickstart/js
