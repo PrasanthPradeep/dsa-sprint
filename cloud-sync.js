@@ -1,5 +1,8 @@
 (() => {
 "use strict";
+
+// Drive stores one snapshot per device. Sync is serialized, local changes are
+// debounced, and remote files are polled only when their Drive version changes.
 const FILE_PREFIX="dsa-sprint-progress-";
 const STORAGE_KEY="dsa-sprint-problems-v2";
 const META_KEY="dsa-sprint-cloud-meta-v1";
@@ -11,28 +14,28 @@ const AUTH_KEY="dsa-sprint-google-authorized-v1";
 const SCOPE="https://www.googleapis.com/auth/drive.appdata";
 const API="https://www.googleapis.com/drive/v3";
 const UPLOAD="https://www.googleapis.com/upload/drive/v3";
+const POLL_INTERVAL=60_000;
+const DEBOUNCE_DELAY=1_600;
 const el={
- state:document.getElementById("cloudState"),
- message:document.getElementById("cloudMessage"),
- connect:document.getElementById("connectGoogleBtn"),
- sync:document.getElementById("syncNowBtn"),
- disconnect:document.getElementById("disconnectGoogleBtn"),
- indicator:document.getElementById("driveStatusIndicator"),
- indicatorLabel:document.getElementById("driveStatusLabel")
+ state:document.getElementById("cloudState"),message:document.getElementById("cloudMessage"),
+ connect:document.getElementById("connectGoogleBtn"),sync:document.getElementById("syncNowBtn"),
+ disconnect:document.getElementById("disconnectGoogleBtn"),indicator:document.getElementById("driveStatusIndicator"),indicatorLabel:document.getElementById("driveStatusLabel")
 };
-let accessToken=null, tokenClient=null, ownFileId=null, timer=null, autoRetryTimer=null, autoRetryAttempt=0, syncing=false, authPending=false, lastSynced=null;
-const getMeta=()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||"{}")}catch(_){return {}}};
-const setMeta=v=>localStorage.setItem(META_KEY,JSON.stringify(v));
-const getPlanMeta=()=>{try{return JSON.parse(localStorage.getItem(PLAN_META_KEY)||"{}")}catch(_){return {}}};
-const setPlanMeta=v=>localStorage.setItem(PLAN_META_KEY,JSON.stringify(v));
-const getPlan=()=>({dailyHours:Number(window.DSASprintPlan?.get?.()||localStorage.getItem(PLAN_STORAGE_KEY))||1,...getPlanMeta()});
+let accessToken=null,tokenClient=null,ownFileId=null,syncPromise=null,debounceTimer=null,pollTimer=null,retryTimer=null;
+let localRevision=0,syncedRevision=0,remoteSignature="",lastSynced=null;
 let deviceId=localStorage.getItem(DEVICE_KEY);
-if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));localStorage.setItem(DEVICE_KEY,deviceId);}
+if(!deviceId){deviceId=crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2);localStorage.setItem(DEVICE_KEY,deviceId);}
+
+const readJson=(key,fallback={})=>{try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch(_){return fallback}};
+const getMeta=()=>readJson(META_KEY),setMeta=value=>localStorage.setItem(META_KEY,JSON.stringify(value));
+const getPlanMeta=()=>readJson(PLAN_META_KEY),setPlanMeta=value=>localStorage.setItem(PLAN_META_KEY,JSON.stringify(value));
+const getPlan=()=>({dailyHours:Number(window.DSASprintPlan?.get?.()||localStorage.getItem(PLAN_STORAGE_KEY))||1,...getPlanMeta()});
+const isDirty=()=>localRevision!==syncedRevision;
 
 function status(label,message,kind=""){
  el.state.textContent=label;el.state.className="cloud-state"+(kind?" "+kind:"");if(message)el.message.textContent=message;
- if(el.indicator){const syncingNow=kind==="syncing",connected=kind==="connected";const indicatorText=syncingNow?"Google Drive syncing…":connected?"Google Drive connected":"Google Drive not connected";el.indicator.classList.toggle("connected",connected);el.indicator.classList.toggle("syncing",syncingNow);el.indicator.title=indicatorText;el.indicator.setAttribute("aria-label",indicatorText);if(el.indicatorLabel)el.indicatorLabel.textContent=indicatorText;}
- el.connect.disabled=authPending||syncing;el.sync.disabled=!accessToken||syncing;el.disconnect.disabled=!accessToken||syncing;el.connect.style.display=accessToken?"none":"";
+ if(el.indicator){const syncing=kind==="syncing",connected=kind==="connected";const text=syncing?"Google Drive syncing…":connected?"Google Drive connected":"Google Drive not connected";el.indicator.classList.toggle("connected",connected);el.indicator.classList.toggle("syncing",syncing);el.indicator.title=text;el.indicator.setAttribute("aria-label",text);if(el.indicatorLabel)el.indicatorLabel.textContent=text;}
+ el.connect.disabled=!!syncPromise;el.sync.disabled=!accessToken||!!syncPromise;el.disconnect.disabled=!accessToken||!!syncPromise;el.connect.style.display=accessToken?"none":"";
 }
 function config(){
  const id=window.DSA_SPRINT_CONFIG?.googleClientId;
@@ -40,209 +43,125 @@ function config(){
  if(!window.google?.accounts?.oauth2)throw Error("Google sign-in did not load. Check your internet connection.");
  return id;
 }
-function authorize(options={}){
+function authorize({silent=false}={}){
  return new Promise((resolve,reject)=>{
-  authPending=true;status("Connecting…","Waiting for Google authorization.","syncing");
-  tokenClient=google.accounts.oauth2.initTokenClient({
-   client_id:config(),scope:SCOPE,include_granted_scopes:true,
-   callback:r=>{authPending=false;if(r?.access_token){accessToken=r.access_token;localStorage.setItem(TOKEN_KEY,accessToken);localStorage.setItem(AUTH_KEY,"1");resolve()}else{status("Local only","Google authorization was not completed.");reject(Error(r?.error_description||"Authorization failed."));}},
-   error_callback:e=>{authPending=false;status("Local only","Google authorization was cancelled or blocked.");reject(Error(e?.message||"Authorization failed."));}
-  });
-  tokenClient.requestAccessToken(options.silent?{prompt:"none"}:undefined);
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:config(),scope:SCOPE,include_granted_scopes:true,
+   callback:response=>{if(response?.access_token){accessToken=response.access_token;localStorage.setItem(TOKEN_KEY,accessToken);localStorage.setItem(AUTH_KEY,"1");resolve()}else reject(Error(response?.error_description||"Authorization failed."));},
+   error_callback:error=>reject(Error(error?.message||"Authorization failed."))});
+  tokenClient.requestAccessToken(silent?{prompt:"none"}:undefined);
  });
 }
-async function silentlyReconnect(){
- try{await authorize({silent:true});return true}
- catch(_){return false}
+function waitForGoogle(timeout=6_000){
+ if(window.google?.accounts?.oauth2)return Promise.resolve(true);
+ return new Promise(resolve=>{const started=Date.now();const check=()=>{if(window.google?.accounts?.oauth2)return resolve(true);if(Date.now()-started>=timeout)return resolve(false);setTimeout(check,100)};check()});
+}
+async function restoreConnection(){
+ const savedToken=localStorage.getItem(TOKEN_KEY);if(savedToken){accessToken=savedToken;return true;}
+ if(!localStorage.getItem(AUTH_KEY))return false;
+ if(!await waitForGoogle())throw Error("Google sign-in is still loading.");
+ await authorize({silent:true});return true;
 }
 async function request(url,options={}){
  if(!accessToken)throw Error("Connect Google Drive first.");
  const headers=new Headers(options.headers||{});headers.set("Authorization","Bearer "+accessToken);
- const r=await fetch(url,{...options,headers});
- if(!r.ok){
-  let message="";try{message=(await r.json()).error?.message||""}catch(_){}
-  if(r.status===401){accessToken=null;localStorage.removeItem(TOKEN_KEY);status("Reconnect needed","Your Google authorization expired. Connect Google Drive again.");}
-  throw Error("Google Drive error "+r.status+(message?": "+message:""));
- }
- return r;
+ const response=await fetch(url,{...options,headers});
+ if(response.ok)return response;
+ let message="";try{message=(await response.json()).error?.message||""}catch(_){ }
+ const error=Error("Google Drive error "+response.status+(message?": "+message:""));
+ if(response.status===401){accessToken=null;localStorage.removeItem(TOKEN_KEY);error.authExpired=true;}
+ throw error;
 }
 async function listProgressFiles(){
- const q=encodeURIComponent("name contains '"+FILE_PREFIX+"' and trashed=false");
- const r=await request(API+"/files?spaces=appDataFolder&q="+q+"&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime,version)");
- const data=await r.json();
- const files=(data.files||[]).filter(f=>f.name&&f.name.startsWith(FILE_PREFIX));
- return files;
+ const query=encodeURIComponent("name contains '"+FILE_PREFIX+"' and trashed=false");
+ const response=await request(API+"/files?spaces=appDataFolder&q="+query+"&pageSize=100&fields=nextPageToken,files(id,name,modifiedTime,version)");
+ const data=await response.json();return(data.files||[]).filter(file=>file.name?.startsWith(FILE_PREFIX));
 }
 async function readRemoteFiles(files){
- const snapshots=await Promise.all(files.map(async f=>{
-  const response=await request(API+"/files/"+encodeURIComponent(f.id)+"?alt=media");
-  const data=await response.json();
-  if(data?.schemaVersion!==1||!data.progress||typeof data.progress!=="object")
-    throw Error("A DSA Sprint cloud backup has an unsupported format. Local progress was left untouched.");
+ return Promise.all(files.map(async file=>{
+  const response=await request(API+"/files/"+encodeURIComponent(file.id)+"?alt=media"),data=await response.json();
+  if(data?.schemaVersion!==1||!data.progress||typeof data.progress!=="object")throw Error("A DSA Sprint cloud backup has an unsupported format. Local progress was left untouched.");
   return data;
  }));
- return snapshots;
 }
-async function writeOwnFile(payload){
- const name=FILE_PREFIX+deviceId+".json";
- const metadata={name,mimeType:"application/json"};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
- const makeForm=()=>{const form=new FormData();form.append("metadata",new Blob([JSON.stringify(metadata)],{type:"application/json"}));form.append("file",blob);return form;};
- if(!ownFileId){
-  const files=await listProgressFiles();
-  ownFileId=files.find(f=>f.name===name)?.id||null;
- }
- if(ownFileId){
-  const r=await request(UPLOAD+"/files/"+encodeURIComponent(ownFileId)+"?uploadType=multipart&fields=id,name,modifiedTime,version",{method:"PATCH",body:makeForm()});
-  return r.json();
- }
+function filesSignature(files){return files.map(file=>file.id+":"+(file.version||file.modifiedTime||"")).sort().join("|");}
+async function writeOwnFile(data){
+ const name=FILE_PREFIX+deviceId+".json",metadata={name,mimeType:"application/json"};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const form=()=>{const value=new FormData();value.append("metadata",new Blob([JSON.stringify(metadata)],{type:"application/json"}));value.append("file",blob);return value;};
+ if(!ownFileId){const files=await listProgressFiles();ownFileId=files.find(file=>file.name===name)?.id||null;}
+ if(ownFileId)return(await request(UPLOAD+"/files/"+encodeURIComponent(ownFileId)+"?uploadType=multipart&fields=id,name,modifiedTime,version",{method:"PATCH",body:form()})).json();
  metadata.parents=["appDataFolder"];
- const form=makeForm();
- // Rebuild metadata with appDataFolder as parent for file creation.
- form.set("metadata",new Blob([JSON.stringify(metadata)],{type:"application/json"}));
- const r=await request(UPLOAD+"/files?uploadType=multipart&fields=id,name,modifiedTime,version",{method:"POST",body:form});
- const created=await r.json();ownFileId=created.id;return created;
+ const create=form();create.set("metadata",new Blob([JSON.stringify(metadata)],{type:"application/json"}));
+ const created=await(await request(UPLOAD+"/files?uploadType=multipart&fields=id,name,modifiedTime,version",{method:"POST",body:create})).json();ownFileId=created.id;return created;
 }
 function entries(progress,meta){
- const result={};
- for(const [key,value] of Object.entries(progress||{})){
-  result[key]={done:!!value,updatedAt:Number(meta[key]?.updatedAt||0),deviceId:String(meta[key]?.deviceId||"")};
- }
- return result;
+ const result={};for(const [key,value] of Object.entries(progress||{}))result[key]={done:!!value,updatedAt:Number(meta[key]?.updatedAt||0),deviceId:String(meta[key]?.deviceId||"")};return result;
 }
-function merge(localProgress,localMeta,remote){
- const a=entries(localProgress,localMeta),b=remote?.progress||{},out={},meta={};
- for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
-  const x=a[key],y=b[key];let winner;
-  if(!x)winner=y;else if(!y)winner=x;
-  else if(Number(x.updatedAt||0)!==Number(y.updatedAt||0))winner=Number(x.updatedAt||0)>Number(y.updatedAt||0)?x:y;
-  else winner=String(x.deviceId||"").localeCompare(String(y.deviceId||""))>=0?x:y;
-  out[key]=!!winner.done;meta[key]={updatedAt:Number(winner.updatedAt||0),deviceId:String(winner.deviceId||"")};
+function mergeProgress(localProgress,localMeta,remote){
+ const local=entries(localProgress,localMeta),cloud=remote?.progress||{},progress={},meta={};
+ for(const key of new Set([...Object.keys(local),...Object.keys(cloud)])){
+  const left=local[key],right=cloud[key];let winner;
+  if(!left)winner=right;else if(!right)winner=left;else if(Number(left.updatedAt||0)!==Number(right.updatedAt||0))winner=Number(left.updatedAt||0)>Number(right.updatedAt||0)?left:right;else winner=String(left.deviceId||"").localeCompare(String(right.deviceId||""))>=0?left:right;
+  progress[key]=!!winner.done;meta[key]={updatedAt:Number(winner.updatedAt||0),deviceId:String(winner.deviceId||"")};
  }
- return {progress:out,meta};
+ return{progress,meta};
 }
 function mergePlan(localPlan,remotePlan){
- const x=localPlan||{dailyHours:1,updatedAt:0,deviceId:""},y=remotePlan;
- if(!y||!Number(y.dailyHours))return x;
- if(Number(x.updatedAt||0)!==Number(y.updatedAt||0))return Number(x.updatedAt||0)>Number(y.updatedAt||0)?x:y;
- return String(x.deviceId||"").localeCompare(String(y.deviceId||""))>=0?x:y;
+ const left=localPlan||{dailyHours:1,updatedAt:0,deviceId:""},right=remotePlan;
+ if(!right||!Number(right.dailyHours))return left;
+ if(Number(left.updatedAt||0)!==Number(right.updatedAt||0))return Number(left.updatedAt||0)>Number(right.updatedAt||0)?left:right;
+ return String(left.deviceId||"").localeCompare(String(right.deviceId||""))>=0?left:right;
 }
-const payload=(p,m,plan)=>({schemaVersion:1,app:"DSA Sprint",updatedAt:new Date().toISOString(),progress:entries(p,m),settings:{dailyHours:plan.dailyHours,updatedAt:Number(plan.updatedAt||0),deviceId:String(plan.deviceId||"")}});
-async function mergeAllCloudSnapshots(localProgress,localMeta,localPlan){
- const files=await listProgressFiles();
- const snapshots=await readRemoteFiles(files);
- let merged={progress:localProgress,meta:localMeta,plan:localPlan};
- for(const snapshot of snapshots){
-  const mergedProgress=merge(merged.progress,merged.meta,{progress:snapshot.progress});
-  merged={...mergedProgress,plan:mergePlan(merged.plan,snapshot.settings)};
- }
- return merged;
+function makePayload(progress,meta,plan){return{schemaVersion:1,app:"DSA Sprint",updatedAt:new Date().toISOString(),progress:entries(progress,meta),settings:{dailyHours:plan.dailyHours,updatedAt:Number(plan.updatedAt||0),deviceId:String(plan.deviceId||"")}};}
+function applyState(state){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(state.progress));setMeta(state.meta);window.DSASprintProgress.replace(state.progress);
+ localStorage.setItem(PLAN_STORAGE_KEY,String(state.plan.dailyHours));setPlanMeta({updatedAt:Number(state.plan.updatedAt||0),deviceId:String(state.plan.deviceId||"")});window.DSASprintPlan?.replace?.(state.plan.dailyHours);
 }
-function applyPlan(plan){
- localStorage.setItem(PLAN_STORAGE_KEY,String(plan.dailyHours));setPlanMeta({updatedAt:Number(plan.updatedAt||0),deviceId:String(plan.deviceId||"")});
- if(window.DSASprintPlan?.replace)window.DSASprintPlan.replace(plan.dailyHours);
+async function performSync(force=false){
+ if(!accessToken)throw Error("Connect Google Drive first.");
+ const localProgress=window.DSASprintProgress.get(),localMeta=getMeta(),localPlan=getPlan();
+ const files=await listProgressFiles(),signature=filesSignature(files);
+ if(!force&&!isDirty()&&signature===remoteSignature){lastSynced=new Date();return false;}
+ const snapshots=await readRemoteFiles(files);let merged={progress:localProgress,meta:localMeta,plan:localPlan};
+ for(const snapshot of snapshots){const progressState=mergeProgress(merged.progress,merged.meta,snapshot);merged={...progressState,plan:mergePlan(merged.plan,snapshot.settings)};}
+ const stateChanged=JSON.stringify(merged.progress)!==JSON.stringify(localProgress)||merged.plan.dailyHours!==localPlan.dailyHours;
+ const shouldWrite=force||isDirty()||stateChanged;
+ if(stateChanged)applyState(merged);
+ if(shouldWrite){await writeOwnFile(makePayload(merged.progress,merged.meta,merged.plan));if(localRevision===syncedRevision||!isDirty())syncedRevision=localRevision;}
+ remoteSignature=signature;lastSynced=new Date();return stateChanged||shouldWrite;
 }
-async function sync(){
- if(syncing)return;if(!accessToken)throw Error("Connect Google Drive first.");
- syncing=true;status("Syncing…","Merging progress snapshots from your Google Drive.","syncing");
- try{
-  let merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta(),getPlan());
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.progress));setMeta(merged.meta);window.DSASprintProgress.replace(merged.progress);
-  applyPlan(merged.plan);await writeOwnFile(payload(merged.progress,merged.meta,merged.plan));
-
-  // Device-specific files avoid cross-device write collisions. Re-read after upload
-  // so this device can immediately incorporate snapshots that arrived during sync.
-  merged=await mergeAllCloudSnapshots(window.DSASprintProgress.get(),getMeta(),getPlan());
-  const current=window.DSASprintProgress.get();
-  const currentPlan=getPlan();
-  if(JSON.stringify(merged.progress)!==JSON.stringify(current)||merged.plan.dailyHours!==currentPlan.dailyHours){
-   localStorage.setItem(STORAGE_KEY,JSON.stringify(merged.progress));setMeta(merged.meta);window.DSASprintProgress.replace(merged.progress);
-   applyPlan(merged.plan);await writeOwnFile(payload(merged.progress,merged.meta,merged.plan));
+async function syncNow({force=false}={}){
+ if(syncPromise)return syncPromise;
+ syncPromise=(async()=>{
+  status("Syncing…","Checking your Google Drive progress.","syncing");
+  try{return await performSync(force)}catch(error){
+   if(error.authExpired&&await waitForGoogle()){try{await authorize({silent:true});return await performSync(true)}catch(_){ }}
+   throw error;
   }
-
-  lastSynced=new Date();
-  status("Synced","Progress backed up to your Google Drive app-data folder · "+lastSynced.toLocaleTimeString(),"connected");
- }finally{
-  syncing=false;
-  if(accessToken)status("Google Drive connected",lastSynced?"Last synced: "+lastSynced.toLocaleString():"Google Drive connected.","connected");
-  else status("Reconnect needed","Your local progress is still saved on this device.");
- }
+ })();
+ try{return await syncPromise}
+ finally{syncPromise=null;if(accessToken)status("Google Drive connected",lastSynced?"Last synced: "+lastSynced.toLocaleString():"Google Drive connected.","connected");else status("Reconnect needed","Your local progress is still saved on this device.");}
 }
-function schedule(){if(!accessToken)return;clearTimeout(timer);timer=setTimeout(()=>sync().catch(e=>status("Sync issue",e.message+" Your local progress is still saved.","syncing")),1600);}
-function clearAutoRetry(){clearTimeout(autoRetryTimer);autoRetryTimer=null;autoRetryAttempt=0;}
-function scheduleAutoRetry(){
- if(autoRetryTimer||(!accessToken&&!localStorage.getItem(AUTH_KEY)))return;
- const delay=Math.min(60000,2000*Math.pow(2,autoRetryAttempt++));
- autoRetryTimer=setTimeout(()=>{autoRetryTimer=null;autoConnectAndSync()},delay);
+function showError(error){status("Sync issue",error.message+" Your local progress is still saved on this device.");}
+function scheduleRetry(){clearTimeout(retryTimer);if(localStorage.getItem(TOKEN_KEY)||localStorage.getItem(AUTH_KEY))retryTimer=setTimeout(()=>connectAndSync(false),5_000);}
+function scheduleLocalSync(){clearTimeout(debounceTimer);debounceTimer=setTimeout(()=>syncNow({force:true}).catch(error=>{showError(error);scheduleRetry()}),DEBOUNCE_DELAY);}
+function markLocalChange(){localRevision++;scheduleLocalSync();}
+function onLocalChange(key){const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);markLocalChange();}
+function onPlanChange(){setPlanMeta({updatedAt:Date.now(),deviceId});markLocalChange();}
+function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(()=>{if(accessToken)syncNow().catch(error=>{showError(error);scheduleRetry()})},POLL_INTERVAL);}
+async function connectAndSync(force){
+ try{if(!await restoreConnection()){status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");return false;}await syncNow({force});startPolling();clearTimeout(retryTimer);return true}
+ catch(error){showError(error);scheduleRetry();return false;}
 }
-async function connect(){
- try{await authorize();status("Connected","Merging local progress with your cloud backup.","connected");await sync();clearAutoRetry();}
- catch(e){status("Local only",e.message);}
-}
+async function connect(){try{await authorize();await syncNow({force:true});startPolling();clearTimeout(retryTimer)}catch(error){status("Local only",error.message)}}
 function disconnect(){
- clearTimeout(timer);clearAutoRetry();if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
- accessToken=null;ownFileId=null;lastSynced=null;localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(AUTH_KEY);status("Local only","Google Drive disconnected. Your local progress remains on this device.");
-}
-function onLocalChange(key){
- const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);schedule();
-}
-function onPlanChange(hours){
- setPlanMeta({updatedAt:Date.now(),deviceId});schedule();
+ clearTimeout(debounceTimer);clearTimeout(retryTimer);clearInterval(pollTimer);if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});
+ accessToken=null;ownFileId=null;remoteSignature="";lastSynced=null;localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(AUTH_KEY);status("Local only","Google Drive disconnected. Your local progress remains on this device.");
 }
 el.connect.addEventListener("click",connect);
-el.sync.addEventListener("click",()=>sync().catch(e=>status("Sync issue",e.message+" Local progress is safe.","syncing")));
+el.sync.addEventListener("click",()=>syncNow({force:true}).catch(showError));
 el.disconnect.addEventListener("click",disconnect);
-async function autoConnectAndSync(){
- if(syncing||authPending){scheduleAutoRetry();return;}
- const savedToken=localStorage.getItem(TOKEN_KEY);
- if(savedToken)accessToken=savedToken;
- if(!accessToken){
-  if(!localStorage.getItem(AUTH_KEY)){
-   status("Local only","Your progress is saved on this device. Connect Google Drive to back it up.");
-   return;
-  }
-  status("Connecting…","Restoring Google Drive connection and syncing your progress.","syncing");
-  if(!await waitForGoogle()){
-   status("Reconnect needed","Google sign-in is still loading. Your local progress is still saved on this device.");
-   scheduleAutoRetry();
-   return;
-  }
-  if(!await silentlyReconnect()){
-   status("Reconnect needed","Google authorization needs attention. Your local progress is still saved on this device.");
-   scheduleAutoRetry();
-   return;
-  }
- }
- status("Connecting…","Restoring Google Drive connection and syncing your progress.","syncing");
- try{await sync()}
- catch(e){
-  if(await waitForGoogle()&&await silentlyReconnect()){
-   try{await sync();clearAutoRetry();return}catch(retryError){e=retryError}
-  }
-  status("Reconnect needed",e.message+" Your local progress is still saved on this device.");
-  scheduleAutoRetry();
-  return;
- }
- clearAutoRetry();
-}
-function waitForGoogle(timeout=6000){
- if(window.google?.accounts?.oauth2)return Promise.resolve(true);
- return new Promise(resolve=>{
-  const started=Date.now();
-  const check=()=>{if(window.google?.accounts?.oauth2)return resolve(true);if(Date.now()-started>=timeout)return resolve(false);setTimeout(check,100)};
-  check();
- });
-}
-window.addEventListener("online",autoConnectAndSync);
-window.addEventListener("focus",autoConnectAndSync);
-window.addEventListener("pageshow",autoConnectAndSync);
-window.addEventListener("load",()=>{
- autoConnectAndSync();
- // Give the browser a moment to finish restoring network and Google sign-in
- // state when a PWA is launched from its app icon.
- setTimeout(autoConnectAndSync,1000);
-});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoConnectAndSync()});
-window.DSASprintCloud={onLocalChange,onPlanChange,syncNow:sync,disconnect};
-autoConnectAndSync();
+window.addEventListener("online",()=>connectAndSync(false));
+window.DSASprintCloud={onLocalChange,onPlanChange,syncNow:()=>syncNow({force:true}),disconnect};
+connectAndSync(true);
 })();

@@ -10,7 +10,7 @@ Each user authorizes their own Google account. Progress is stored in that user's
 - Google Drive backup via each user's private `appDataFolder` (hidden from normal Drive view).
 - Access token persisted in `localStorage` — stays connected across reloads; reconnect only after expiry or manual disconnect.
 - Cross-device snapshot merge by timestamp — each device writes its own snapshot; newer edits win.
-- Debounced sync on change, on reconnect, and when the app returns to focus.
+- One sync on startup, debounced sync after local changes, and lightweight remote checks while connected.
 - Offline-first: local progress stays saved and can sync later.
 - PWA installable via web manifest and service worker for offline caching.
 - Single app icon (`icons/icon.png`) used for favicon, apple-touch icon, and PWA icons.
@@ -79,7 +79,7 @@ npm run preview
 ## Sync behavior
 
 - Local-first: progress saves immediately on the device.
-- Changes sync after a short debounce, on reconnect, and when the app returns to focus.
+- On first visit, the app merges all device snapshots once. Later local changes sync after a short debounce. While connected, the app checks Drive every minute using file versions and downloads snapshots only when Drive changed; unchanged checks do not write anything.
 - Each browser/device writes its own snapshot file in the hidden app-data folder. Sync reads all device snapshots and merges per problem using timestamps, avoiding one device overwriting another device's backup.
 - Access tokens are stored in `localStorage` and restored on load. Reconnect only after token expiry or manual disconnect.
 - Cloud backup is in the hidden app-specific `appDataFolder`, not visible in the normal Drive file list. Users can remove the app's stored data from Google Drive app management.
