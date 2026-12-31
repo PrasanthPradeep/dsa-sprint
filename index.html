@@ -57,7 +57,7 @@ h2{font-size:23px;letter-spacing:-.04em;margin:0}.sub{color:var(--muted);font-si
 .week{padding:18px}.week-num{font-size:11px;color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.08em}.week-dates{font-size:11px;color:var(--muted);font-weight:700;margin-top:5px}.week-timeline{display:grid;gap:5px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.week-timeline span{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.week-timeline b{color:var(--ink);white-space:nowrap}.week h3{font-size:15px;margin:7px 0}.week p{font-size:13px;color:var(--muted);margin:0}
 .routine{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .routine .card{padding:18px}.minutes{font-size:26px;font-weight:850;letter-spacing:-.05em;color:var(--accent)}.routine h3{font-size:14px;margin:4px 0}.routine p{font-size:12px;color:var(--muted);margin:0}
-.routine-embedded{margin-top:25px;padding-top:19px;border-top:1px solid var(--line)}.routine-embedded .section-head{margin-bottom:11px}.routine-embedded .section-head h2{font-size:18px;letter-spacing:-.03em}.routine-embedded .routine{gap:8px}.routine-embedded .routine .card{padding:11px;background:var(--surface-2);border-color:transparent;box-shadow:none;border-radius:12px}.routine-embedded .minutes{font-size:22px}.routine-embedded .routine h3{font-size:12px}.routine-embedded .routine p{font-size:11px;line-height:1.4}.routine-embedded #routineRhythm{margin:10px 0 0;font-size:11px}
+.routine-embedded{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.routine-embedded .section-head{margin-bottom:8px}.routine-embedded .section-head h2{font-size:17px;letter-spacing:-.03em}.routine-embedded .routine{gap:8px}.routine-embedded .routine .card{padding:10px;background:var(--surface-2);border-color:transparent;box-shadow:none;border-radius:12px}.routine-embedded .minutes{font-size:20px}.routine-embedded .routine h3{font-size:12px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.search{flex:1;min-width:210px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:white;outline:none}.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink)}
 .topic-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -173,9 +173,8 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;backgro
     <p class="lead">A practical NeetCode 150 learning path for a Python beginner preparing for software engineering placements. Learn a concept, solve a problem, review it, and repeat.</p>
     <div class="pills"><span class="pill" id="hoursPill">1 hour / day</span><span class="pill">Python</span><span class="pill" id="weeksPill">24-week target</span><span class="pill">Placement focused</span></div>
     <div class="routine-embedded" id="routine">
-  <div class="section-head"><div><h2 id="routineHeading">Your one-hour routine</h2><p class="sub" id="routineSub">Keep the structure consistent; change the topic, not the habit.</p></div></div>
+  <div class="section-head"><h2 id="routineHeading">Your one-hour routine</h2></div>
   <div class="routine" id="routineCards"></div>
-  <p class="sub" id="routineRhythm" style="margin-top:12px">Weekly rhythm: Monday–Friday learn and solve; Saturday revise and catch up; Sunday rest or light recall. One problem per day is the default target.</p>
 </div>
   </div>
   <div class="panel hero-side">
@@ -277,9 +276,9 @@ const roadmapPhases=[
 ];
 const REVIEW_DAYS=7,ASSESSMENT_DAYS=1;
 const routineBlocks=[
- {title:"Learn the concept",weight:.2,description:"Review one focused pattern explanation and note when it applies."},
- {title:"Solve problems",weight:.65,description:"Attempt the day’s problems independently; use hints only after a real attempt."},
- {title:"Review and log",weight:.15,description:"Record the key idea, complexity and what to revisit."}
+ {title:"Learn concept",weight:.2},
+ {title:"Solve problems",weight:.65},
+ {title:"Review",weight:.15}
 ];
 const formatHours=hours=>Number.isInteger(hours)?String(hours):String(hours).replace(/\.0$/,'');
 const formatHourLabel=hours=>`${formatHours(hours)} hour${hours===1?'':'s'}`;
@@ -323,9 +322,7 @@ function updatePlan(){
  document.getElementById("roadmapGrid").innerHTML=studyDays>=roadmapPhases.length?phaseCards+finishCards:"";
  const routineName=hours===1?"one":formatHours(hours);
  document.getElementById("routineHeading").textContent=`Your ${routineName}-hour routine`;
- document.getElementById("routineSub").textContent=`A focused ${formatHourLabel(hours)} plan. Keep the structure consistent; change the topic, not the habit.`;
- document.getElementById("routineCards").innerHTML=routineBlocks.map((block,index)=>`<article class="card"><div class="minutes">${routineMinutes[index]} min</div><h3>${index===1?(hours>=1.5?"Solve 2–3 problems":"Solve problems"):block.title}</h3><p>${block.description}</p></article>`).join("");
- document.getElementById("routineRhythm").textContent=`This sprint averages about ${perDay.toFixed(1)} problems on topic days and assumes daily study. Plan roughly 90–120 minutes when possible; log independent solves separately in your notes, and use the final week to revisit misses.`;
+ document.getElementById("routineCards").innerHTML=routineBlocks.map((block,index)=>`<article class="card"><div class="minutes">${routineMinutes[index]} min</div><h3>${index===1?(hours>=1.5?"Solve 2–3 problems":"Solve problems"):block.title}</h3></article>`).join("");
  localStorage.setItem(PLAN_STORAGE,String(hours));
  localStorage.setItem(PLAN_START_DATE_STORAGE,startDate);
  localStorage.setItem(PLAN_END_DATE_STORAGE,endDate);
