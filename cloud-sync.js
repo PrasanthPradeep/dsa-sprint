@@ -143,7 +143,10 @@ async function syncNow({force=false}={}){
  finally{syncPromise=null;if(accessToken)status("Google Drive connected",lastSynced?"Last synced: "+lastSynced.toLocaleString():"Google Drive connected.","connected");else status("Reconnect needed","Your local progress is still saved on this device.");}
 }
 function showError(error){status("Sync issue",error.message+" Your local progress is still saved on this device.");}
-function scheduleRetry(){clearTimeout(retryTimer);if(localStorage.getItem(TOKEN_KEY)||localStorage.getItem(AUTH_KEY))retryTimer=setTimeout(()=>connectAndSync(false),5_000);}
+// Retry transient Drive/network failures while a token is still available.
+// An expired token is removed by request(); retrying from AUTH_KEY alone would
+// repeatedly invoke silent OAuth and can keep reopening Google's account flow.
+function scheduleRetry(){clearTimeout(retryTimer);if(localStorage.getItem(TOKEN_KEY))retryTimer=setTimeout(()=>connectAndSync(false),5_000);}
 function scheduleLocalSync(){clearTimeout(debounceTimer);debounceTimer=setTimeout(()=>syncNow({force:true}).catch(error=>{showError(error);scheduleRetry()}),DEBOUNCE_DELAY);}
 function markLocalChange(){localRevision++;scheduleLocalSync();}
 function onLocalChange(key){const meta=getMeta();meta[key]={updatedAt:Date.now(),deviceId};setMeta(meta);markLocalChange();}
