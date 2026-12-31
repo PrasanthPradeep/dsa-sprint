@@ -431,6 +431,8 @@ render();
       navigator.serviceWorker.register("./sw.js", {updateViaCache: "none"}).then(registration => registration.update()).catch(err => console.warn("PWA offline setup failed", err));
     });
   }
+  const brandHome=document.querySelector(".brand");
+  brandHome.addEventListener("click",event=>{event.preventDefault();window.scrollTo({top:0,behavior:"smooth"});if(location.hash)history.replaceState(null,"",location.pathname+location.search);});
   const ham=document.getElementById("hamburger");
   const nav=document.getElementById("menu");
   let hamOpen=false;
