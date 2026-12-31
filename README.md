@@ -81,6 +81,7 @@ npm run preview
 - Local-first: progress saves immediately on the device.
 - On first visit, the app merges all device snapshots once. Later local changes sync after a short debounce. While connected, the app checks Drive every minute using file versions and downloads snapshots only when Drive changed; unchanged checks do not write anything.
 - Each browser/device writes its own snapshot file in the hidden app-data folder. Sync reads all device snapshots and merges per problem using timestamps, avoiding one device overwriting another device's backup.
+- The daily study time and challenge start date are saved locally and included in Drive settings sync. The roadmap shows a calendar date range for each phase based on the selected start date and study pace.
 - Access tokens are stored in `localStorage` and restored on load. Reconnect only after token expiry or manual disconnect.
 - Cloud backup is in the hidden app-specific `appDataFolder`, not visible in the normal Drive file list. Users can remove the app's stored data from Google Drive app management.
 - If offline, local progress remains saved and can sync later.
