@@ -354,9 +354,6 @@ function render(){
  <div class="prereq"><b>Prerequisites:</b> ${esc(t.prereq)}</div>
  <p class="topic-desc"><b style="color:var(--ink)">Topic overview:</b> ${esc(t.learn)}</p>
  <div class="concepts"><strong>Concepts to learn first</strong><ul>${t.concepts.map((x,j)=>`<li><span>${esc(x)}</span><a class="concept-resource" href="${t.conceptResources[j][1]}" target="_blank" rel="noopener" aria-label="Open resource for ${esc(x)}">${esc(t.conceptResources[j][0])} ↗</a></li>`).join("")}</ul></div>
- <div class="resource-label">Extra references · documentation and topic guides</div>
- <div class="tags">${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div>
- <div class="resources">${t.links.map(l=>`<a class="resource" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
  <details class="problem-details" data-topic="${esc(t.name)}">
  <summary><span class="summary-title"><span class="summary-icon" aria-hidden="true"></span><span>Practice problems</span></span><span class="summary-count">${t.done}/${t.count} completed</span></summary>
  <div class="problem-list">
